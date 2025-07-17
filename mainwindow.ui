@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QMainWindow" name="MainWindow">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>800</width>
+    <height>600</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Lutzapp</string>
+  </property>
+  <widget class="QWidget" name="centralwidget">
+   <layout class="QVBoxLayout" name="verticalLayout">
+    <item>
+     <widget class="QScrollArea" name="scrollArea">
+      <property name="widgetResizable">
+       <bool>true</bool>
+      </property>
+      <widget class="QWidget" name="scrollAreaContents">
+       <property name="geometry">
+        <rect>
+         <x>0</x>
+         <y>0</y>
+         <width>780</width>
+         <height>534</height>
+        </rect>
+       </property>
+      </widget>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <widget class="QMenuBar" name="menubar">
+   <property name="geometry">
+    <rect>
+     <x>0</x>
+     <y>0</y>
+     <width>800</width>
+     <height>23</height>
+    </rect>
+   </property>
+   <widget class="QMenu" name="menuFichier">
+    <property name="title">
+     <string>Fichier</string>
+    </property>
+    <addaction name="actionOuvrir"/>
+    <addaction name="actionOuvrir_un_dossier"/>
+    <addaction name="separator"/>
+    <addaction name="actionSauvegarde_rapide"/>
+    <addaction name="actionSauvegarder_la_session"/>
+    <addaction name="separator"/>
+    <addaction name="actionChargement_rapide"/>
+    <addaction name="actionCharger_la_session_sous"/>
+   </widget>
+   <widget class="QMenu" name="menuAlgorithmes">
+    <property name="title">
+     <string>Algorithmes</string>
+    </property>
+    <addaction name="actionSynth_se_localement_stationnaire"/>
+   </widget>
+   <addaction name="menuFichier"/>
+   <addaction name="menuAlgorithmes"/>
+  </widget>
+  <widget class="QStatusBar" name="statusbar"/>
+  <action name="actionOuvrir">
+   <property name="text">
+    <string>Ouvrir...</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+O</string>
+   </property>
+  </action>
+  <action name="actionSynth_se_localement_stationnaire">
+   <property name="text">
+    <string>Synthèse localement stationnaire</string>
+   </property>
+  </action>
+  <action name="actionSauvegarder_la_session">
+   <property name="text">
+    <string>Sauvegarder la session sous...</string>
+   </property>
+  </action>
+  <action name="actionSauvegarde_rapide">
+   <property name="text">
+    <string>Sauvegarde rapide</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+S</string>
+   </property>
+  </action>
+  <action name="actionChargement_rapide">
+   <property name="text">
+    <string>Chargement rapide</string>
+   </property>
+   <property name="shortcut">
+    <string>Ctrl+L</string>
+   </property>
+  </action>
+  <action name="actionCharger_la_session_sous">
+   <property name="text">
+    <string>Charger la session...</string>
+   </property>
+  </action>
+  <action name="actionOuvrir_un_dossier">
+   <property name="text">
+    <string>Ouvrir un dossier...</string>
+   </property>
+  </action>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>
