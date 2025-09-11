@@ -557,9 +557,9 @@ void ImageVector<T>::forAllPixels(const std::function<void (VectorType &)>& f)
 {
 	VectorType v;
 	v.resize(nbDimensions());
-	for(int x=0; x<m_width; ++x)
+	for(int y=0; y<m_height; ++y)
 	{
-		for(int y=0; y<m_height; ++y)
+		for(int x=0; x<m_width; ++x)
 		{
 			v = pixel(x, y);
 			f(v);
@@ -573,9 +573,9 @@ void ImageVector<T>::forAllPixels(const std::function<void (VectorType &, int, i
 {
 	VectorType v;
 	v.resize(nbDimensions());
-	for(int x=0; x<m_width; ++x)
+	for(int y=0; unsigned(y)<m_height; ++y)
 	{
-		for(int y=0; y<m_height; ++y)
+		for(int x=0; unsigned(x)<m_width; ++x)
 		{
 			v = pixel(x, y);
 			f(v, x, y);
@@ -589,9 +589,9 @@ void ImageVector<T>::forAllPixels(const std::function<void (const VectorType &)>
 {
 	VectorType v;
 	v.resize(nbDimensions());
-	for(int x=0; x<m_width; ++x)
+	for(int y=0; unsigned(y)<m_height; ++y)
 	{
-		for(int y=0; y<m_height; ++y)
+		for(int x=0; unsigned(x)<m_width; ++x)
 		{
 			v = pixel(x, y);
 			f(v);
@@ -604,9 +604,9 @@ void ImageVector<T>::forAllPixels(const std::function<void (const VectorType &, 
 {
 	VectorType v;
 	v.resize(nbDimensions());
-	for(int x=0; x<m_width; ++x)
+	for(int y=0; unsigned(y)<m_height; ++y)
 	{
-		for(int y=0; y<m_height; ++y)
+		for(int x=0; unsigned(x)<m_width; ++x)
 		{
 			v = pixel(x, y);
 			f(v, x, y);

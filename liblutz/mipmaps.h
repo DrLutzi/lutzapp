@@ -130,6 +130,7 @@ public:
 	using ImageArrayType=std::vector<ImageType>;
 
 	Mipmap();
+	Mipmap(const ImageType &image);
 
 	void setTexture(const ImageType &image);
 	void computeMipmap();

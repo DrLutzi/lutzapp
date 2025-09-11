@@ -45,17 +45,36 @@ void LocallyStationaryAlgorithm::computeCovariances()
 	emit message("Finishing conversions...");
 	m_whitenedExemplar = ImageConversions::convertToQImage(whitenedExemplar);
 
+	emit progress(50);
+
+	m_testColoring = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.testRecoloringZCA());
+	m_testColoringPCA = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.testRecoloringPCA());
+
+	m_firstOrderTransferSynthesis.computeHistogramSpecificationsPCAandZCA();
 	emit progress(90);
 
-	m_testColoring = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.testColoring());
+	m_testHistogramRespecification = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.testHistogramRespecification());
+
+#ifdef TEXSYN_DEBUG_FOTS_MAKE_FIGURE
+	m_figureCentered = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureCentered());
+	m_figureWhitened = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureWhitened());
+	m_figureEqualized = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureEqualized());
+	m_figureSpecified = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureSpecified());
+	m_figureRecolored = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureRecolored());
+	m_figureFinal = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureFinal());
+	m_figureColoringOnlyRecolored = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureColoringOnlyRecolored());
+	m_figureColoringOnlyFinal = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureColoringOnlyFinal());
+	m_figureMeanOnlyFinal = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureMeanOnlyFinal());
+#endif
 
 	emit progress(100);
 	emit message("Done.");
+
+
 }
 
 void LocallyStationaryAlgorithm::computeHistogramTransfers()
 {
-
 }
 
 void LocallyStationaryAlgorithm::computeMipmaps()
@@ -88,6 +107,16 @@ const QImage &LocallyStationaryAlgorithm::testColoring() const
 	return m_testColoring;
 }
 
+const QImage &LocallyStationaryAlgorithm::testColoringPCA() const
+{
+	return m_testColoringPCA;
+}
+
+const QImage &LocallyStationaryAlgorithm::testHistogramRespecification() const
+{
+	return m_testHistogramRespecification;
+}
+
 void LocallyStationaryAlgorithm::computeCommon()
 {
 	TexSyn::ImageVector<double> idMap;
@@ -96,9 +125,6 @@ void LocallyStationaryAlgorithm::computeCommon()
 
 	m_firstOrderTransferSynthesis.setExemplar(m_exemplar);
 
-	//To be exposed
-
-	m_firstOrderTransferSynthesis.setWhiteningMethod(TexSyn::FirstOrderTransferSynthesis::WhiteningMethodPCA);
 	m_firstOrderTransferSynthesis.setClampLocalValues(true);
 
 	TexSyn::fromImageVectorToIDMap(idMap, m_idMap);

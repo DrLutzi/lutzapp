@@ -10,6 +10,10 @@ RenderPackModel::RenderPackModel(const TexSyn::FirstOrderTransferSynthesis &fots
 	m_exemplar = ImageConversions::convertToQImage(fots.exemplar());
 	makeLUT(fots.localStats());
 	makeContributionMipmap(fots.foregroundRegionMap());
+	makeHistogramRespecificationLUTs(fots.zcaForwardHistogramEqualizerLUTs(), fots.zcaInverseHistogramEqualizerLUTs());
+	makeHistogramRespecificationLUTs(fots.pcaForwardHistogramEqualizerLUTs(), fots.pcaInverseHistogramEqualizerLUTs(), true);
+	m_minWhitenedValues = fots.minWhitenedValues();
+	m_maxWhitenedValues = fots.maxWhitenedValues();
 }
 
 void RenderPackModel::makeLUT(const std::vector<TexSyn::FirstOrderTransferSynthesis::FirstOrderStats> &localStats)
@@ -22,34 +26,89 @@ void RenderPackModel::makeLUT(const std::vector<TexSyn::FirstOrderTransferSynthe
 	unsigned int minIndex = 5;
 	unsigned int maxIndex = 6;
 	unsigned int originIndex = 7;
-	unsigned int nbIndexes = 8;
+	unsigned int minWhiteningIndex = 8;
+	unsigned int maxWhiteningIndex = 9;
 
-	TexSyn::ImageVector<double> lut;
+	unsigned int pcaWhiteningRow1Index = 10;
+	unsigned int pcaWhiteningRow2Index = 11;
+	unsigned int pcaWhiteningRow3Index = 12;
+
+	unsigned int pcaColoringRow1Index = 13;
+	unsigned int pcaColoringRow2Index = 14;
+	unsigned int pcaColoringRow3Index = 15;
+
+	unsigned int pcaMinWhitenedIndex = 16;
+	unsigned int pcaMaxWhitenedIndex = 17;
+
+	unsigned int nbIndexes = 18;
+
 	//Only works for albedo and other RGB textures right now.
-	lut.init(localStats.size(), nbIndexes, localStats[0].mean.size(), true);
+	m_statsLUTIV.init(localStats.size(), nbIndexes, localStats[0].mean.size(), true);
 	for(size_t i=0; i<localStats.size(); ++i)
 	{
-		lut.setPixel(i, meansIndex, localStats[i].mean);
+		m_statsLUTIV.setPixel(i, meansIndex, localStats[i].mean);
 
-		//Coefficients are generally between -100 and 100.
-		lut.setPixel(i, whiteningVarianceIndex, localStats[i].whiteningMatrix.diagonal()/200.0 + 0.5*Eigen::Vector3d::Ones());
+		//Coefficients are generally between -100 and 100 (for PCA)
+		m_statsLUTIV.setPixel(i, whiteningVarianceIndex, localStats[i].zcaWhiteningMatrix.diagonal()/200.0 + 0.5*Eigen::Vector3d::Ones());
 		Eigen::Vector3d whiteningTriangle;
-		whiteningTriangle << localStats[i].whiteningMatrix(0, 1), localStats[i].whiteningMatrix(0, 2), localStats[i].whiteningMatrix(1, 2);
-		lut.setPixel(i, whiteningCovarianceIndex, (whiteningTriangle/200.0 + 0.5*Eigen::Vector3d::Ones()));
+		whiteningTriangle << localStats[i].zcaWhiteningMatrix(0, 1), localStats[i].zcaWhiteningMatrix(0, 2), localStats[i].zcaWhiteningMatrix(1, 2);
+		m_statsLUTIV.setPixel(i, whiteningCovarianceIndex, (whiteningTriangle/200.0 + 0.5*Eigen::Vector3d::Ones()));
 
-		//Coefficients are generally between -1/10 and 1/10.
-		lut.setPixel(i, coloringVarianceIndex, localStats[i].coloringMatrix.diagonal()*5.0 + 0.5*Eigen::Vector3d::Ones());
+		//Coefficients are generally between -1/10 and 1/10 (for PCA)
+		m_statsLUTIV.setPixel(i, coloringVarianceIndex, localStats[i].zcaColoringMatrix.diagonal()*5.0 + 0.5*Eigen::Vector3d::Ones());
 		Eigen::Vector3d coloringTriangle;
-		whiteningTriangle << localStats[i].coloringMatrix(0, 1), localStats[i].coloringMatrix(0, 2), localStats[i].coloringMatrix(1, 2);
-		lut.setPixel(i, coloringCovarianceIndex, (coloringTriangle*5.0 + 0.5*Eigen::Vector3d::Ones()));
+		whiteningTriangle << localStats[i].zcaColoringMatrix(0, 1), localStats[i].zcaColoringMatrix(0, 2), localStats[i].zcaColoringMatrix(1, 2);
+		m_statsLUTIV.setPixel(i, coloringCovarianceIndex, (coloringTriangle*5.0 + 0.5*Eigen::Vector3d::Ones()));
 
-		lut.setPixel(i, minIndex, localStats[i].minValue);
-		lut.setPixel(i, maxIndex, localStats[i].maxValue);
+		m_statsLUTIV.setPixel(i, minIndex, localStats[i].minValue);
+		m_statsLUTIV.setPixel(i, maxIndex, localStats[i].maxValue);
 
-		//A little rendering trick for the origin.
-		lut.setPixel(i, originIndex, Eigen::Vector2d(localStats[i].origin(0)>m_exemplar.width()/2 ? 0.5 : 0, localStats[i].origin(1)>m_exemplar.height()/2 ? 0.5 : 0));
+		//A little precomputation trick for the origin.
+		//Fine most of the time and in fact the best for filtering since it works up to the last Mip level - 1 or better,
+		//but when regions take more than half the size it won't work (see coloredplanks for instance).
+		//TODO : fill according to the size of the region.
+		TexSyn::FirstOrderTransferSynthesis::IndexType origin = localStats[i].origin;
+		//m_statsLUTIV.setPixel(i, originIndex, Eigen::Vector2d(origin(0)>m_exemplar.width()/2 ? 0.5 : 0, origin(1)>m_exemplar.height()/2 ? 0.5 : 0));
+		m_statsLUTIV.setPixel(i, originIndex, Eigen::Vector2d(double(origin(0))/m_exemplar.width(), double(origin(1))/m_exemplar.height()));
+
+		m_statsLUTIV.setPixel(i, minWhiteningIndex, localStats[i].zcaMinWhitened);
+		m_statsLUTIV.setPixel(i, maxWhiteningIndex, localStats[i].zcaMaxWhitened);
+
+		//PCA stuff
+		Eigen::Vector3d pcaWhiteningRow1, pcaWhiteningRow2, pcaWhiteningRow3;
+		pcaWhiteningRow1 << localStats[i].pcaWhiteningMatrix(0, 0), localStats[i].pcaWhiteningMatrix(0, 1), localStats[i].pcaWhiteningMatrix(0, 2);
+		pcaWhiteningRow2 << localStats[i].pcaWhiteningMatrix(1, 0), localStats[i].pcaWhiteningMatrix(1, 1), localStats[i].pcaWhiteningMatrix(1, 2);
+		pcaWhiteningRow3 << localStats[i].pcaWhiteningMatrix(2, 0), localStats[i].pcaWhiteningMatrix(2, 1), localStats[i].pcaWhiteningMatrix(2, 2);
+		m_statsLUTIV.setPixel(i, pcaWhiteningRow1Index, pcaWhiteningRow1);
+		m_statsLUTIV.setPixel(i, pcaWhiteningRow2Index, pcaWhiteningRow2);
+		m_statsLUTIV.setPixel(i, pcaWhiteningRow3Index, pcaWhiteningRow3);
+
+		Eigen::Vector3d pcaColoringRow1, pcaColoringRow2, pcaColoringRow3;
+		pcaColoringRow1 << localStats[i].pcaColoringMatrix(0, 0), localStats[i].pcaColoringMatrix(0, 1), localStats[i].pcaColoringMatrix(0, 2);
+		pcaColoringRow2 << localStats[i].pcaColoringMatrix(1, 0), localStats[i].pcaColoringMatrix(1, 1), localStats[i].pcaColoringMatrix(1, 2);
+		pcaColoringRow3 << localStats[i].pcaColoringMatrix(2, 0), localStats[i].pcaColoringMatrix(2, 1), localStats[i].pcaColoringMatrix(2, 2);
+		m_statsLUTIV.setPixel(i, pcaColoringRow1Index, pcaColoringRow1);
+		m_statsLUTIV.setPixel(i, pcaColoringRow2Index, pcaColoringRow2);
+		m_statsLUTIV.setPixel(i, pcaColoringRow3Index, pcaColoringRow3);
+
+		m_statsLUTIV.setPixel(i, pcaMinWhitenedIndex, localStats[i].pcaMinWhitened);
+		m_statsLUTIV.setPixel(i, pcaMaxWhitenedIndex, localStats[i].pcaMaxWhitened);
 	}
-	m_statsLUT = ImageConversions::convertToQImage(lut);
+	m_statsLUT = ImageConversions::convertToQImage(m_statsLUTIV);
+
+	//Undo the coefficient normalization for saving a float image
+	for(size_t i=0; i<localStats.size(); ++i)
+	{
+		m_statsLUTIV.setPixel(i, whiteningVarianceIndex, localStats[i].zcaWhiteningMatrix.diagonal());
+		Eigen::Vector3d whiteningTriangle;
+		whiteningTriangle << localStats[i].zcaWhiteningMatrix(0, 1), localStats[i].zcaWhiteningMatrix(0, 2), localStats[i].zcaWhiteningMatrix(1, 2);
+		m_statsLUTIV.setPixel(i, whiteningCovarianceIndex, whiteningTriangle);
+
+		m_statsLUTIV.setPixel(i, coloringVarianceIndex, localStats[i].zcaColoringMatrix.diagonal());
+		Eigen::Vector3d coloringTriangle;
+		coloringTriangle << localStats[i].zcaColoringMatrix(0, 1), localStats[i].zcaColoringMatrix(0, 2), localStats[i].zcaColoringMatrix(1, 2);
+		m_statsLUTIV.setPixel(i, coloringCovarianceIndex, coloringTriangle);
+	}
 }
 
 //Not sure if this should stay here
@@ -155,7 +214,31 @@ void RenderPackModel::makeContributionMipmap(const TexSyn::FirstOrderTransferSyn
 			pix(restContributionIndex) = 1.0 - pix(dominantRegionContributionIndex) - pix(backgroundRegionContributionIndex);
 		});
 	}
+}
 
-	// QImage debugDELETEME = ImageConversions::convertToQImage(m_contributionMipmap.mipmap(1));
-	// debugDELETEME.save("/home/nlutz/debug_contribution_mipmap.png", "PNG");
+void RenderPackModel::makeHistogramRespecificationLUTs(const TexSyn::FirstOrderTransferSynthesis::HistogramRespecificationLUTType &forwardLUT,
+	const TexSyn::FirstOrderTransferSynthesis::HistogramRespecificationLUTType &backwardLUT, bool isPCA)
+{
+	assert(forwardLUT.size() == backwardLUT.size() && backwardLUT.size() > 0);
+
+	//Make the histogram respecification LUTs
+	TexSyn::ImageVector<double> histogramRespecificationLUTs;
+	histogramRespecificationLUTs.init(forwardLUT.size() + backwardLUT.size(), forwardLUT[0][0].size(), forwardLUT[0].size(), false);
+	for(unsigned int i=0; i<forwardLUT.size(); ++i)
+	{
+		for(unsigned int d=0; d<forwardLUT[i].size(); ++d)
+		{
+			const TexSyn::HistogramEqualizer::LUTScalarType & forwardScalarLUT = forwardLUT[i][d];
+			const TexSyn::HistogramEqualizer::LUTScalarType & backwardScalarLUT = backwardLUT[i][d];
+			for(unsigned int y=0; y<TexSyn::HistogramEqualizer::lutSize; ++y)
+			{
+				histogramRespecificationLUTs.setPixel(2*i, y, d, forwardScalarLUT[y]);
+				histogramRespecificationLUTs.setPixel(2*i+1, y, d, backwardScalarLUT[y]);
+			}
+		}
+	}
+	if(isPCA)
+		m_pcaHistogramRespecificationLUTs = ImageConversions::convertToQImage(histogramRespecificationLUTs);
+	else
+		m_histogramRespecificationLUTs = ImageConversions::convertToQImage(histogramRespecificationLUTs);
 }

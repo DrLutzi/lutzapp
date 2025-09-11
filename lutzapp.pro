@@ -36,6 +36,10 @@ HEADERS += \
 
 LIBLUTZ_DIR = $${PWD}/liblutz/build
 
+# PRE_TARGETDEPS += $${LIBLUTZ_DIR}/Desktop-Debug/liblutz.a \
+#                   $${LIBLUTZ_DIR}/Desktop-Release/liblutz.a
+
+
 CONFIG(debug, debug|release) {
     LIBS += -L$${LIBLUTZ_DIR}/Desktop-Debug -llutz
 } else {

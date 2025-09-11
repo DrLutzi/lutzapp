@@ -154,8 +154,35 @@ void MainWindow::watcherLocallyStationaryAlgorithm()
 	TextureWidget *whitenedExemplarWidget = new TextureWidget(m_locallyStationaryAlgorithm->whitenedExemplar(), "Whitened exemplar", "", TextureModel::Image, true, ui->scrollAreaContents);
 	textureWidgetList.append(whitenedExemplarWidget);
 
-	TextureWidget *testColoringWidget = new TextureWidget(m_locallyStationaryAlgorithm->testColoring(), "Coloring test", "", TextureModel::Image, true, ui->scrollAreaContents);
+	TextureWidget *testColoringWidget = new TextureWidget(m_locallyStationaryAlgorithm->testColoring(), "Coloring ZCA test", "", TextureModel::Image, true, ui->scrollAreaContents);
 	textureWidgetList.append(testColoringWidget);
+
+	TextureWidget *testColoringPCAWidget = new TextureWidget(m_locallyStationaryAlgorithm->testColoringPCA(), "Coloring PCA test", "", TextureModel::Image, true, ui->scrollAreaContents);
+	textureWidgetList.append(testColoringPCAWidget);
+
+	TextureWidget *testRespecificationWidget = new TextureWidget(m_locallyStationaryAlgorithm->testHistogramRespecification(), "Respecification test", "", TextureModel::Image, true, ui->scrollAreaContents);
+	textureWidgetList.append(testRespecificationWidget);
+
+#ifdef TEXSYN_DEBUG_FOTS_MAKE_FIGURE
+	TextureWidget *figureCenteredWidget = new TextureWidget(m_locallyStationaryAlgorithm->figureCentered(), "Figure centered", "", TextureModel::Image, true, ui->scrollAreaContents);
+	textureWidgetList.append(figureCenteredWidget);
+	TextureWidget *figureWhitenedWidget = new TextureWidget(m_locallyStationaryAlgorithm->figureWhitened(), "Figure whitened", "", TextureModel::Image, true, ui->scrollAreaContents);
+	textureWidgetList.append(figureWhitenedWidget);
+	TextureWidget *figureEqualizedWidget = new TextureWidget(m_locallyStationaryAlgorithm->figureEqualized(), "Figure equalized", "", TextureModel::Image, true, ui->scrollAreaContents);
+	textureWidgetList.append(figureEqualizedWidget);
+	TextureWidget *figureSpecifiedWidget = new TextureWidget(m_locallyStationaryAlgorithm->figureSpecified(), "Figure specified", "", TextureModel::Image, true, ui->scrollAreaContents);
+	textureWidgetList.append(figureSpecifiedWidget);
+	TextureWidget *figureRecoloredWidget = new TextureWidget(m_locallyStationaryAlgorithm->figureRecolored(), "Figure recolored", "", TextureModel::Image, true, ui->scrollAreaContents);
+	textureWidgetList.append(figureRecoloredWidget);
+	TextureWidget *figureFinalWidget = new TextureWidget(m_locallyStationaryAlgorithm->figureFinal(), "Figure final", "", TextureModel::Image, true, ui->scrollAreaContents);
+	textureWidgetList.append(figureFinalWidget);
+	TextureWidget *figureColoringOnlyRecoloredWidget = new TextureWidget(m_locallyStationaryAlgorithm->figureColoringOnlyRecolored(), "Figure coloring only recolored", "", TextureModel::Image, true, ui->scrollAreaContents);
+	textureWidgetList.append(figureColoringOnlyRecoloredWidget);
+	TextureWidget *figureColoringOnlyFinalWidget = new TextureWidget(m_locallyStationaryAlgorithm->figureColoringOnlyFinal(), "Figure coloring only final", "", TextureModel::Image, true, ui->scrollAreaContents);
+	textureWidgetList.append(figureColoringOnlyFinalWidget);
+	TextureWidget *figureMeanOnlyFinalWidget = new TextureWidget(m_locallyStationaryAlgorithm->figureMeanOnlyFinal(), "Figure mean only final", "", TextureModel::Image, true, ui->scrollAreaContents);
+	textureWidgetList.append(figureMeanOnlyFinalWidget);
+#endif
 
 	insertTextureWidgetList(textureWidgetList);
 

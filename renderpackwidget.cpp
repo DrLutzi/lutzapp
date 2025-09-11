@@ -53,5 +53,46 @@ void RenderPackWidget::on_pushButton_save_released()
 	//Save the contribution mipmap
 	QString contributionMipmapPath = path + "/contributionMipmap.dds";
 	TexSyn::save_dds(contributionMipmapPath.toStdString(), m_renderPackModel.contributionMipmap());
+
+	//Save the stats LUT in a float format
+	QString statsLUTFloatPath = path + "/statsLUT_float.dds";
+	TexSyn::save_dds_float(statsLUTFloatPath.toStdString(), m_renderPackModel.statsLUTIV());
+
+	//Save the histogram respecification LUT
+	QString histogramRespecificationLUTsPath = path + "/histogramRespecificationLUTs.png";
+	if (!m_renderPackModel.histogramRespecificationLUTs().save(histogramRespecificationLUTsPath))
+	{
+		QMessageBox::warning(this, "Error", "Could not save histogram respecification LUTs: " + histogramRespecificationLUTsPath);
+		return;
+	}
+
+	//Save the OTHER histogram respecification LUT
+	QString pcaHistogramRespecificationLUTsPath = path + "/histogramRespecificationLUTsPCA.png";
+	if (!m_renderPackModel.histogramRespecificationLUTsPCA().save(pcaHistogramRespecificationLUTsPath))
+	{
+		QMessageBox::warning(this, "Error", "Could not save PCA histogram respecification LUTs: " + pcaHistogramRespecificationLUTsPath);
+		return;
+	}
+
+	//Write the min/max whitened values in a small text file
+	QString minMaxValuesPath = path + "/minMaxWhitenedValues.txt";
+	QFile minMaxFile(minMaxValuesPath);
+	if (!minMaxFile.open(QIODevice::WriteOnly | QIODevice::Text))
+	{
+		QMessageBox::warning(this, "Error", "Could not open min/max values file: " + minMaxValuesPath);
+		return;
+	}
+	QTextStream out(&minMaxFile);
+	out << "Min Whitened Values: ";
+	for (int i = 0; i < m_renderPackModel.minWhitenedValues().size(); ++i)
+	{
+		out << m_renderPackModel.minWhitenedValues()(i) << " ";
+	}
+	out << "\nMax Whitened Values: ";
+	for (int i = 0; i < m_renderPackModel.maxWhitenedValues().size(); ++i)
+	{
+		out << m_renderPackModel.maxWhitenedValues()(i) << " ";
+	}
+	out << "\n";
 }
 

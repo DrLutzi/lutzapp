@@ -7,6 +7,12 @@ Mipmap::Mipmap() :
 	m_mipmap()
 {}
 
+Mipmap::Mipmap(const ImageType &image) :
+	m_mipmap()
+{
+	setTexture(image);
+}
+
 void Mipmap::setTexture(const ImageType &image)
 {
 	m_mipmap.resize(0);
