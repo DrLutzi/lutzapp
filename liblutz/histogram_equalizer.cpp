@@ -62,6 +62,33 @@ void HistogramEqualizer::computeLUTsForChannel(const typename ImageType::ImageSc
 		}
 	});
 
+	//Add some fluff to the histogram to avoid acne
+	//We add interpolated that are in the center of exactly 4 valid texels (i.e. belong to the region)
+	for(int y=0; y<channelImage.height(); ++y)
+	{
+		for(int x=0; x<channelImage.width(); ++x)
+		{
+			if(isCorrectRegion(x, y) && isCorrectRegion(x+1, y) && isCorrectRegion(x, y+1) && isCorrectRegion(x+1, y+1))
+			{
+				ValueType pix = 0.25 * (channelImage.pixel(x, y) + channelImage.pixel(x+1, y)
+									   + channelImage.pixel(x, y+1) + channelImage.pixel(x+1, y+1));
+				if(renormalize)
+				{
+					if(localMaxValue - localMinValue > 0.0)
+					{
+						pix = (pix - localMinValue) / (localMaxValue - localMinValue);
+					}
+					else
+					{
+						pix = 0.0;
+					}
+				}
+				int bin = std::clamp(static_cast<int>(pix * (lutSize - 1)), 0, lutSize - 1);
+				histogram[bin]++;
+				totalPixels++;
+			}
+		}
+	}
 
 	//Forward LUT
 	LUTScalarType& eqLUT = m_equalizationLUTs[channel];
@@ -71,7 +98,7 @@ void HistogramEqualizer::computeLUTsForChannel(const typename ImageType::ImageSc
 		cumulative += histogram[i];
 		eqLUT[i] = static_cast<ValueType>(cumulative) / totalPixels;
 	}
-	eqLUT[0] = 0; //I'm not sure about this one
+	eqLUT[0] = 0;
 	//Sanitize forward LUT for zero-valued bins using linear interpolation
 	int i=1;
 	while(i<lutSize)
@@ -105,7 +132,7 @@ void HistogramEqualizer::computeLUTsForChannel(const typename ImageType::ImageSc
 
 	//inverse LUT
 	LUTScalarType& invLUT = m_inverseEqualizationLUTs[channel];
-	for (int i = 0; i < lutSize; ++i)
+	for (int i = 1; i < lutSize-1; ++i)
 	{
 		ValueType target = static_cast<ValueType>(i) / (lutSize - 1);
 

@@ -167,33 +167,61 @@ public:
 	{
 		return m_figureCentered;
 	}
-	const ImageType &figureWhitened() const
+	const ImageType &figureWhitenedZCA() const
 	{
-		return m_figureWhitened;
+		return m_figureWhitenedZCA;
 	}
-	const ImageType &figureEqualized() const
+	const ImageType &figureEqualizedZCA() const
 	{
-		return m_figureEqualized;
+		return m_figureEqualizedZCA;
 	}
-	const ImageType &figureSpecified() const
+	const ImageType &figureSpecifiedZCA() const
 	{
-		return m_figureSpecified;
+		return m_figureSpecifiedZCA;
 	}
-	const ImageType &figureRecolored() const
+	const ImageType &figureRecoloredZCA() const
 	{
-		return m_figureRecolored;
+		return m_figureRecoloredZCA;
 	}
-	const ImageType &figureFinal() const
+	const ImageType &figureFinalZCA() const
 	{
-		return m_figureFinal;
+		return m_figureFinalZCA;
 	}
-	const ImageType &figureColoringOnlyRecolored() const
+	const ImageType &figureWhitenedPCA() const
 	{
-		return m_figureColoringOnlyRecolored;
+		return m_figureWhitenedPCA;
 	}
-	const ImageType &figureColoringOnlyFinal() const
+	const ImageType &figureEqualizedPCA() const
 	{
-		return m_figureColoringOnlyFinal;
+		return m_figureEqualizedPCA;
+	}
+	const ImageType &figureSpecifiedPCA() const
+	{
+		return m_figureSpecifiedPCA;
+	}
+	const ImageType &figureRecoloredPCA() const
+	{
+		return m_figureRecoloredPCA;
+	}
+	const ImageType &figureFinalPCA() const
+	{
+		return m_figureFinalPCA;
+	}
+	const ImageType &figureColoringOnlyRecoloredZCA() const
+	{
+		return m_figureColoringOnlyRecoloredZCA;
+	}
+	const ImageType &figureColoringOnlyFinalZCA() const
+	{
+		return m_figureColoringOnlyFinalZCA;
+	}
+	const ImageType &figureColoringOnlyRecoloredPCA() const
+	{
+		return m_figureColoringOnlyRecoloredPCA;
+	}
+	const ImageType &figureColoringOnlyFinalPCA() const
+	{
+		return m_figureColoringOnlyFinalPCA;
 	}
 	const ImageType &figureMeanOnlyFinal() const
 	{
@@ -227,14 +255,24 @@ private:
 
 #ifdef TEXSYN_DEBUG_FOTS_MAKE_FIGURE
 	ImageType m_figureCentered;						///<texture for the illustrative figure : all regions centered
-	ImageType m_figureWhitened;						///<texture for the illustrative figure : all regions whitened
-	ImageType m_figureEqualized;					///<texture for the illustrative figure : all regions histogram equalized
-	ImageType m_figureSpecified;					///<texture for the illustrative figure : all regions histogram specified
-	ImageType m_figureRecolored;					///<texture for the illustrative figure : all regions specified and recolored
-	ImageType m_figureFinal;						///<texture for the illustrative figure : all regions fully respecified
 
-	ImageType m_figureColoringOnlyRecolored;
-	ImageType m_figureColoringOnlyFinal;
+	ImageType m_figureWhitenedZCA;						///<texture for the illustrative figure : all regions whitened
+	ImageType m_figureEqualizedZCA;					///<texture for the illustrative figure : all regions histogram equalized
+	ImageType m_figureSpecifiedZCA;					///<texture for the illustrative figure : all regions histogram specified
+	ImageType m_figureRecoloredZCA;					///<texture for the illustrative figure : all regions specified and recolored
+	ImageType m_figureFinalZCA;						///<texture for the illustrative figure : all regions fully respecified
+
+	ImageType m_figureWhitenedPCA;
+	ImageType m_figureEqualizedPCA;
+	ImageType m_figureSpecifiedPCA;
+	ImageType m_figureRecoloredPCA;
+	ImageType m_figureFinalPCA;
+
+	ImageType m_figureColoringOnlyRecoloredZCA;
+	ImageType m_figureColoringOnlyFinalZCA;
+
+	ImageType m_figureColoringOnlyRecoloredPCA;
+	ImageType m_figureColoringOnlyFinalPCA;
 
 	ImageType m_figureMeanOnlyFinal;
 #endif

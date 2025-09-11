@@ -45,6 +45,8 @@ private slots:
 
 	void on_actionOuvrir_un_dossier_triggered();
 
+	void on_actionSave_all_visible_triggered();
+
 private:
 	void watcherLocallyStationaryAlgorithm();
     Ui::MainWindow *ui;

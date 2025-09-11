@@ -50,13 +50,13 @@ FirstOrderTransferSynthesis::FirstOrderTransferSynthesis():
 	m_testRecoloringZCA(),
 #ifdef TEXSYN_DEBUG_FOTS_MAKE_FIGURE
 	m_figureCentered(),
-	m_figureWhitened(),
-	m_figureEqualized(),
-	m_figureSpecified(),
-	m_figureRecolored(),
-	m_figureFinal(),
-	m_figureColoringOnlyRecolored(),
-	m_figureColoringOnlyFinal(),
+	m_figureWhitenedZCA(),
+	m_figureEqualizedZCA(),
+	m_figureSpecifiedZCA(),
+	m_figureRecoloredZCA(),
+	m_figureFinalZCA(),
+	m_figureColoringOnlyRecoloredZCA(),
+	m_figureColoringOnlyFinalZCA(),
 	m_figureMeanOnlyFinal(),
 #endif
 	m_foregroundRegionMap(),
@@ -354,8 +354,9 @@ void FirstOrderTransferSynthesis::computeWhiteningsAndColorings()
 	half.resize(m_localStats[0].mean.size());
 	half.setConstant(0.5);
 
-	m_figureColoringOnlyRecolored = m_zcaWhitenedExemplar;
-	m_figureColoringOnlyRecolored.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
+	//Code for ZCA
+	m_figureColoringOnlyRecoloredZCA = m_zcaWhitenedExemplar;
+	m_figureColoringOnlyRecoloredZCA.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
 	{
 		ImageRegionMapType::ValueType region = m_foregroundRegionMap.pixel(x, y);
 		if(region != BackgroundRegionID)
@@ -371,8 +372,8 @@ void FirstOrderTransferSynthesis::computeWhiteningsAndColorings()
 		}
 	});
 
-	m_figureColoringOnlyFinal = m_figureColoringOnlyRecolored; //save for later
-	m_figureColoringOnlyRecolored.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
+	m_figureColoringOnlyFinalZCA = m_figureColoringOnlyRecoloredZCA; //save for later
+	m_figureColoringOnlyRecoloredZCA.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
 	{
 		ImageRegionMapType::ValueType region = m_foregroundRegionMap.pixel(x, y);
 		if(region != BackgroundRegionID)
@@ -381,7 +382,7 @@ void FirstOrderTransferSynthesis::computeWhiteningsAndColorings()
 		}
 	});
 
-	m_figureColoringOnlyFinal.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
+	m_figureColoringOnlyFinalZCA.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
 	{
 		ImageRegionMapType::ValueType region = m_foregroundRegionMap.pixel(x, y);
 		if(region != BackgroundRegionID)
@@ -403,6 +404,55 @@ void FirstOrderTransferSynthesis::computeWhiteningsAndColorings()
 		}
 	});
 
+	//Code for PCA
+	m_figureColoringOnlyRecoloredPCA = m_pcaWhitenedExemplar;
+	m_figureColoringOnlyRecoloredPCA.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
+	{
+		ImageRegionMapType::ValueType region = m_foregroundRegionMap.pixel(x, y);
+		if(region != BackgroundRegionID)
+		{
+			uint64_t seed = region + TEXSYN_DEBUG_FOTS_MAKE_FIGURE_SEED;
+
+			//Alternative random region using this region as seed
+			m_randomEngine.seed(seed);
+			std::uniform_int_distribution<int> distribution(1, m_localStats.size()-1);
+			int randomRegion = distribution(m_randomEngine);
+
+			pix = m_localStats[randomRegion].pcaColoringMatrix * pix;
+		}
+	});
+
+	m_figureColoringOnlyFinalPCA = m_figureColoringOnlyRecoloredPCA; //save for later
+	m_figureColoringOnlyRecoloredPCA.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
+	{
+		ImageRegionMapType::ValueType region = m_foregroundRegionMap.pixel(x, y);
+		if(region != BackgroundRegionID)
+		{
+			pix += half;
+		}
+	});
+
+	m_figureColoringOnlyFinalPCA.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
+	{
+		ImageRegionMapType::ValueType region = m_foregroundRegionMap.pixel(x, y);
+		if(region != BackgroundRegionID)
+		{
+			uint64_t seed = region + TEXSYN_DEBUG_FOTS_MAKE_FIGURE_SEED;
+
+			//Alternative random region using this region as seed
+			m_randomEngine.seed(seed);
+			std::uniform_int_distribution<int> distribution(1, m_localStats.size()-1);
+			int randomRegion = distribution(m_randomEngine);
+
+			pix += m_localStats[randomRegion].mean;
+			if(m_parameters.clampLocalValues)
+			{
+				Eigen::VectorXd minValue = m_localStats[randomRegion].minValue;
+				Eigen::VectorXd maxValue = m_localStats[randomRegion].maxValue;
+				pix = pix.cwiseMin(maxValue).cwiseMax(minValue);
+			}
+		}
+	});
 #endif
 }
 
@@ -473,110 +523,207 @@ void FirstOrderTransferSynthesis::computeHistogramSpecifications(ImageType &whit
 
 #ifdef TEXSYN_DEBUG_FOTS_MAKE_FIGURE
 
-	if(isPCA)
-		return;
-
-	//Make the figure with all regions histogram equalized
-	m_figureWhitened = m_zcaWhitenedExemplar;
-	m_figureEqualized = m_zcaWhitenedExemplar;
-	m_figureEqualized.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
-	{
-		ImageRegionMapType::ValueType region = m_foregroundRegionMap.pixel(x, y);
-		if(region != BackgroundRegionID)
-		{
-			for(unsigned int d=0; d<m_exemplar.nbDimensions(); ++d)
-			{
-				//From normalized whitened space to equalized space
-				constexpr int lutSize = HistogramEqualizer::lutSize;
-				double lutIndexLowerD;
-				double w = std::modf(pix(d) * (lutSize - 1), &lutIndexLowerD);
-				int lutIndexLower = std::clamp(int(lutIndexLowerD), 0, lutSize - 1);
-				int lutIndexHigher = std::clamp(lutIndexLower + 1, 0, lutSize - 1);
-
-				ImageType::ValueType lutLowerValue = m_zcaForwardHistogramEqualizerLUTs[region][d][lutIndexLower];
-				ImageType::ValueType lutHigherValue = m_zcaForwardHistogramEqualizerLUTs[region][d][lutIndexHigher];
-				pix(d) = lutLowerValue + w * (lutHigherValue - lutLowerValue);
-			}
-		}
-	});
-
-	//Make the figure with all regions histogram specified
-	m_figureSpecified = m_figureEqualized;
-	m_figureSpecified.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
-	{
-		ImageRegionMapType::ValueType region = m_foregroundRegionMap.pixel(x, y);
-		if(region != BackgroundRegionID)
-		{
-			//Alternative random region using this region as seed
-
-			m_randomEngine.seed(region + TEXSYN_DEBUG_FOTS_MAKE_FIGURE_SEED);
-			std::uniform_int_distribution<int> distribution(1, m_localStats.size()-1);
-			int randomRegion = distribution(m_randomEngine);
-
-			for(unsigned int d=0; d<m_exemplar.nbDimensions(); ++d)
-			{
-				//From equalized space to normalized whitened space (of another region)
-				constexpr int lutSize = HistogramEqualizer::lutSize;
-				double invLutIndexLowerD;
-				double w = std::modf(pix(d) * (lutSize - 1), &invLutIndexLowerD);
-				int invLutIndexLower = std::clamp(int(invLutIndexLowerD), 0, lutSize - 1);
-				int invLutIndexHigher = std::clamp(invLutIndexLower + 1, 0, lutSize - 1);
-
-				ImageType::ValueType invLutLowerValue = m_zcaInverseHistogramEqualizerLUTs[randomRegion][d][invLutIndexLower];
-				ImageType::ValueType invLutHigherValue = m_zcaInverseHistogramEqualizerLUTs[randomRegion][d][invLutIndexHigher];
-				pix(d) = invLutLowerValue + w * (invLutHigherValue - invLutLowerValue);
-			}
-		}
-	});
-
-	m_figureRecolored = m_figureSpecified; //save it for later
-
 	ImageType::VectorType half;
 	half.resize(m_localStats[0].mean.size());
 	half.setConstant(0.5);
 
-	m_figureRecolored.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
+	if(!isPCA)
 	{
-		ImageRegionMapType::ValueType region = m_foregroundRegionMap.pixel(x, y);
-		if(region != BackgroundRegionID)
+		//Make the figure with all regions histogram equalized
+		m_figureWhitenedZCA = m_zcaWhitenedExemplar;
+		m_figureEqualizedZCA = m_zcaWhitenedExemplar;
+		m_figureEqualizedZCA.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
 		{
-			//Alternative random region using this region as seed
-			m_randomEngine.seed(region + TEXSYN_DEBUG_FOTS_MAKE_FIGURE_SEED);
-			std::uniform_int_distribution<int> distribution(1, m_localStats.size()-1);
-			int randomRegion = distribution(m_randomEngine);
+			ImageRegionMapType::ValueType region = m_foregroundRegionMap.pixel(x, y);
+			if(region != BackgroundRegionID)
+			{
+				for(unsigned int d=0; d<m_exemplar.nbDimensions(); ++d)
+				{
+					//From normalized whitened space to equalized space
+					constexpr int lutSize = HistogramEqualizer::lutSize;
+					double lutIndexLowerD;
+					double w = std::modf(pix(d) * (lutSize - 1), &lutIndexLowerD);
+					int lutIndexLower = std::clamp(int(lutIndexLowerD), 0, lutSize - 1);
+					int lutIndexHigher = std::clamp(lutIndexLower + 1, 0, lutSize - 1);
+
+					ImageType::ValueType lutLowerValue = m_zcaForwardHistogramEqualizerLUTs[region][d][lutIndexLower];
+					ImageType::ValueType lutHigherValue = m_zcaForwardHistogramEqualizerLUTs[region][d][lutIndexHigher];
+					pix(d) = lutLowerValue + w * (lutHigherValue - lutLowerValue);
+				}
+			}
+		});
+
+		//Make the figure with all regions histogram specified
+		m_figureSpecifiedZCA = m_figureEqualizedZCA;
+		m_figureSpecifiedZCA.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
+		{
+			ImageRegionMapType::ValueType region = m_foregroundRegionMap.pixel(x, y);
+			if(region != BackgroundRegionID)
+			{
+				//Alternative random region using this region as seed
+
+				m_randomEngine.seed(region + TEXSYN_DEBUG_FOTS_MAKE_FIGURE_SEED);
+				std::uniform_int_distribution<int> distribution(1, m_localStats.size()-1);
+				int randomRegion = distribution(m_randomEngine);
+
+				for(unsigned int d=0; d<m_exemplar.nbDimensions(); ++d)
+				{
+					//From equalized space to normalized whitened space (of another region)
+					constexpr int lutSize = HistogramEqualizer::lutSize;
+					double invLutIndexLowerD;
+					double w = std::modf(pix(d) * (lutSize - 1), &invLutIndexLowerD);
+					int invLutIndexLower = std::clamp(int(invLutIndexLowerD), 0, lutSize - 1);
+					int invLutIndexHigher = std::clamp(invLutIndexLower + 1, 0, lutSize - 1);
+
+					ImageType::ValueType invLutLowerValue = m_zcaInverseHistogramEqualizerLUTs[randomRegion][d][invLutIndexLower];
+					ImageType::ValueType invLutHigherValue = m_zcaInverseHistogramEqualizerLUTs[randomRegion][d][invLutIndexHigher];
+					pix(d) = invLutLowerValue + w * (invLutHigherValue - invLutLowerValue);
+				}
+			}
+		});
+
+		m_figureRecoloredZCA = m_figureSpecifiedZCA; //save it for later
+
+		m_figureRecoloredZCA.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
+		{
+			ImageRegionMapType::ValueType region = m_foregroundRegionMap.pixel(x, y);
+			if(region != BackgroundRegionID)
+			{
+				//Alternative random region using this region as seed
+				m_randomEngine.seed(region + TEXSYN_DEBUG_FOTS_MAKE_FIGURE_SEED);
+				std::uniform_int_distribution<int> distribution(1, m_localStats.size()-1);
+				int randomRegion = distribution(m_randomEngine);
 
 #ifdef TEXSYN_WHITENING_GLOBAL_NORMALIZATION
-			pix = pix.cwiseProduct(m_maxWhitenedValues - m_minWhitenedValues) + m_minWhitenedValues; //To original whitened space
+				pix = pix.cwiseProduct(m_maxWhitenedValues - m_minWhitenedValues) + m_minWhitenedValues; //To original whitened space
 #else
-			pix = pix.cwiseProduct(m_localStats[randomRegion].zcaMaxWhitened - m_localStats[randomRegion].zcaMinWhitened) + m_localStats[randomRegion].zcaMinWhitened; //To original whitened space
+				pix = pix.cwiseProduct(m_localStats[randomRegion].zcaMaxWhitened - m_localStats[randomRegion].zcaMinWhitened) + m_localStats[randomRegion].zcaMinWhitened; //To original whitened space
 #endif
-			pix = m_localStats[randomRegion].zcaColoringMatrix * pix;
-		}
-	});
+				pix = m_localStats[randomRegion].zcaColoringMatrix * pix;
+			}
+		});
 
-	m_figureFinal = m_figureRecolored; //save it for later
+		m_figureFinalZCA = m_figureRecoloredZCA; //save it for later
 
-	m_figureRecolored.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
-	{
-		ImageRegionMapType::ValueType region = m_foregroundRegionMap.pixel(x, y);
-		if(region != BackgroundRegionID)
+		m_figureRecoloredZCA.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
 		{
-			pix += half;
-		}
-	});
+			ImageRegionMapType::ValueType region = m_foregroundRegionMap.pixel(x, y);
+			if(region != BackgroundRegionID)
+			{
+				pix += half;
+			}
+		});
 
-	m_figureFinal.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
-	{
-		ImageRegionMapType::ValueType region = m_foregroundRegionMap.pixel(x, y);
-		if(region != BackgroundRegionID)
+		m_figureFinalZCA.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
 		{
-			//Alternative random region using this region as seed
-			m_randomEngine.seed(region + TEXSYN_DEBUG_FOTS_MAKE_FIGURE_SEED);
-			std::uniform_int_distribution<int> distribution(1, m_localStats.size()-1);
-			int randomRegion = distribution(m_randomEngine);
-			pix += m_localStats[randomRegion].mean;
-		}
-	});
+			ImageRegionMapType::ValueType region = m_foregroundRegionMap.pixel(x, y);
+			if(region != BackgroundRegionID)
+			{
+				//Alternative random region using this region as seed
+				m_randomEngine.seed(region + TEXSYN_DEBUG_FOTS_MAKE_FIGURE_SEED);
+				std::uniform_int_distribution<int> distribution(1, m_localStats.size()-1);
+				int randomRegion = distribution(m_randomEngine);
+				pix += m_localStats[randomRegion].mean;
+			}
+		});
+	}
+	else
+	{
+		m_figureWhitenedPCA = m_pcaWhitenedExemplar;
+		m_figureEqualizedPCA = m_pcaWhitenedExemplar;
+		m_figureEqualizedPCA.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
+		{
+			ImageRegionMapType::ValueType region = m_foregroundRegionMap.pixel(x, y);
+			if(region != BackgroundRegionID)
+			{
+				for(unsigned int d=0; d<m_exemplar.nbDimensions(); ++d)
+				{
+					//From normalized whitened space to equalized space
+					constexpr int lutSize = HistogramEqualizer::lutSize;
+					double lutIndexLowerD;
+					double w = std::modf(pix(d) * (lutSize - 1), &lutIndexLowerD);
+					int lutIndexLower = std::clamp(int(lutIndexLowerD), 0, lutSize - 1);
+					int lutIndexHigher = std::clamp(lutIndexLower + 1, 0, lutSize - 1);
+
+					ImageType::ValueType lutLowerValue = m_pcaForwardHistogramEqualizerLUTs[region][d][lutIndexLower];
+					ImageType::ValueType lutHigherValue = m_pcaForwardHistogramEqualizerLUTs[region][d][lutIndexHigher];
+					pix(d) = lutLowerValue + w * (lutHigherValue - lutLowerValue);
+				}
+			}
+		});
+
+		//Make the figure with all regions histogram specified
+		m_figureSpecifiedPCA = m_figureEqualizedPCA;
+		m_figureSpecifiedPCA.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
+		{
+			ImageRegionMapType::ValueType region = m_foregroundRegionMap.pixel(x, y);
+			if(region != BackgroundRegionID)
+			{
+				//Alternative random region using this region as seed
+
+				m_randomEngine.seed(region + TEXSYN_DEBUG_FOTS_MAKE_FIGURE_SEED);
+				std::uniform_int_distribution<int> distribution(1, m_localStats.size()-1);
+				int randomRegion = distribution(m_randomEngine);
+
+				for(unsigned int d=0; d<m_exemplar.nbDimensions(); ++d)
+				{
+					//From equalized space to normalized whitened space (of another region)
+					constexpr int lutSize = HistogramEqualizer::lutSize;
+					double invLutIndexLowerD;
+					double w = std::modf(pix(d) * (lutSize - 1), &invLutIndexLowerD);
+					int invLutIndexLower = std::clamp(int(invLutIndexLowerD), 0, lutSize - 1);
+					int invLutIndexHigher = std::clamp(invLutIndexLower + 1, 0, lutSize - 1);
+
+					ImageType::ValueType invLutLowerValue = m_pcaInverseHistogramEqualizerLUTs[randomRegion][d][invLutIndexLower];
+					ImageType::ValueType invLutHigherValue = m_pcaInverseHistogramEqualizerLUTs[randomRegion][d][invLutIndexHigher];
+					pix(d) = invLutLowerValue + w * (invLutHigherValue - invLutLowerValue);
+				}
+			}
+		});
+		m_figureRecoloredPCA = m_figureSpecifiedPCA; //save it for later
+		m_figureRecoloredPCA.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
+		{
+			ImageRegionMapType::ValueType region = m_foregroundRegionMap.pixel(x, y);
+			if(region != BackgroundRegionID)
+			{
+				//Alternative random region using this region as seed
+				m_randomEngine.seed(region + TEXSYN_DEBUG_FOTS_MAKE_FIGURE_SEED);
+				std::uniform_int_distribution<int> distribution(1, m_localStats.size()-1);
+				int randomRegion = distribution(m_randomEngine);
+#ifdef TEXSYN_WHITENING_GLOBAL_NORMALIZATION
+				pix = pix.cwiseProduct(m_maxWhitenedValues - m_minWhitenedValues) + m_minWhitenedValues; //To original whitened space
+#else
+				pix = pix.cwiseProduct(m_localStats[randomRegion].pcaMaxWhitened - m_localStats[randomRegion].pcaMinWhitened) + m_localStats[randomRegion].pcaMinWhitened; //To original whitened space
+#endif
+				pix = m_localStats[randomRegion].pcaColoringMatrix * pix;
+			}
+		});
+
+		m_figureFinalPCA = m_figureRecoloredPCA; //save it for later
+
+		m_figureRecoloredPCA.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
+		{
+			ImageRegionMapType::ValueType region = m_foregroundRegionMap.pixel(x, y);
+			if(region != BackgroundRegionID)
+			{
+				pix += half;
+			}
+		});
+
+		m_figureFinalPCA.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
+		{
+			ImageRegionMapType::ValueType region = m_foregroundRegionMap.pixel(x, y);
+			if(region != BackgroundRegionID)
+			{
+				//Alternative random region using this region as seed
+				m_randomEngine.seed(region + TEXSYN_DEBUG_FOTS_MAKE_FIGURE_SEED);
+				std::uniform_int_distribution<int> distribution(1, m_localStats.size()-1);
+				int randomRegion = distribution(m_randomEngine);
+				pix += m_localStats[randomRegion].mean;
+			}
+		});
+	}
+
 #endif
 }
 
@@ -631,7 +778,7 @@ const FirstOrderTransferSynthesis::ImageType &FirstOrderTransferSynthesis::testR
 #ifdef TEXSYN_DEBUG_FOTS_MAKE_FIGURE
 const FirstOrderTransferSynthesis::ImageType &FirstOrderTransferSynthesis::testHistogramRespecification() const
 {
-	return m_figureFinal;
+	return m_figureFinalZCA;
 }
 #endif
 

@@ -32,13 +32,25 @@ public:
 
 #ifdef TEXSYN_DEBUG_FOTS_MAKE_FIGURE
 	const QImage &figureCentered() const { return m_figureCentered; }
-	const QImage &figureWhitened() const { return m_figureWhitened; }
-	const QImage &figureEqualized() const { return m_figureEqualized; }
-	const QImage &figureSpecified() const { return m_figureSpecified; }
-	const QImage &figureRecolored() const { return m_figureRecolored; }
-	const QImage &figureFinal() const { return m_figureFinal; }
-	const QImage &figureColoringOnlyRecolored() const { return m_figureColoringOnlyRecolored; }
-	const QImage &figureColoringOnlyFinal() const { return m_figureColoringOnlyFinal; }
+
+	const QImage &figureWhitenedZCA() const { return m_figureWhitenedZCA; }
+	const QImage &figureEqualizedZCA() const { return m_figureEqualizedZCA; }
+	const QImage &figureSpecifiedZCA() const { return m_figureSpecifiedZCA; }
+	const QImage &figureRecoloredZCA() const { return m_figureRecoloredZCA; }
+	const QImage &figureFinalZCA() const { return m_figureFinalZCA; }
+
+	const QImage &figureWhitenedPCA() const { return m_figureWhitenedPCA; }
+	const QImage &figureEqualizedPCA() const { return m_figureEqualizedPCA; }
+	const QImage &figureSpecifiedPCA() const { return m_figureSpecifiedPCA; }
+	const QImage &figureRecoloredPCA() const { return m_figureRecoloredPCA; }
+	const QImage &figureFinalPCA() const { return m_figureFinalPCA; }
+
+	const QImage &figureColoringOnlyRecoloredZCA() const { return m_figureColoringOnlyRecoloredZCA; }
+	const QImage &figureColoringOnlyFinalZCA() const { return m_figureColoringOnlyFinalZCA; }
+
+	const QImage &figureColoringOnlyRecoloredPCA() const { return m_figureColoringOnlyRecoloredPCA; }
+	const QImage &figureColoringOnlyFinalPCA() const { return m_figureColoringOnlyFinalPCA; }
+
 	const QImage &figureMeanOnlyFinal() const { return m_figureMeanOnlyFinal; }
 #endif
 
@@ -70,13 +82,25 @@ private:
 
 #ifdef TEXSYN_DEBUG_FOTS_MAKE_FIGURE
 	QImage m_figureCentered;
-	QImage m_figureWhitened;
-	QImage m_figureEqualized;
-	QImage m_figureSpecified;
-	QImage m_figureRecolored;
-	QImage m_figureFinal;
-	QImage m_figureColoringOnlyRecolored;
-	QImage m_figureColoringOnlyFinal;
+
+	QImage m_figureWhitenedZCA;
+	QImage m_figureEqualizedZCA;
+	QImage m_figureSpecifiedZCA;
+	QImage m_figureRecoloredZCA;
+	QImage m_figureFinalZCA;
+
+	QImage m_figureWhitenedPCA;
+	QImage m_figureEqualizedPCA;
+	QImage m_figureSpecifiedPCA;
+	QImage m_figureRecoloredPCA;
+	QImage m_figureFinalPCA;
+
+	QImage m_figureColoringOnlyRecoloredZCA;
+	QImage m_figureColoringOnlyFinalZCA;
+
+	QImage m_figureColoringOnlyRecoloredPCA;
+	QImage m_figureColoringOnlyFinalPCA;
+
 	QImage m_figureMeanOnlyFinal;
 #endif
 };

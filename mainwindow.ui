@@ -52,6 +52,7 @@
     <addaction name="separator"/>
     <addaction name="actionSauvegarde_rapide"/>
     <addaction name="actionSauvegarder_la_session"/>
+    <addaction name="actionSave_all_visible"/>
     <addaction name="separator"/>
     <addaction name="actionChargement_rapide"/>
     <addaction name="actionCharger_la_session_sous"/>
@@ -108,6 +109,11 @@
   <action name="actionOuvrir_un_dossier">
    <property name="text">
     <string>Ouvrir un dossier...</string>
+   </property>
+  </action>
+  <action name="actionSave_all_visible">
+   <property name="text">
+    <string>Save all visible textures...</string>
    </property>
   </action>
  </widget>

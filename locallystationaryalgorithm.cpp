@@ -57,13 +57,25 @@ void LocallyStationaryAlgorithm::computeCovariances()
 
 #ifdef TEXSYN_DEBUG_FOTS_MAKE_FIGURE
 	m_figureCentered = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureCentered());
-	m_figureWhitened = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureWhitened());
-	m_figureEqualized = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureEqualized());
-	m_figureSpecified = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureSpecified());
-	m_figureRecolored = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureRecolored());
-	m_figureFinal = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureFinal());
-	m_figureColoringOnlyRecolored = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureColoringOnlyRecolored());
-	m_figureColoringOnlyFinal = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureColoringOnlyFinal());
+
+	m_figureWhitenedZCA = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureWhitenedZCA());
+	m_figureEqualizedZCA = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureEqualizedZCA());
+	m_figureSpecifiedZCA = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureSpecifiedZCA());
+	m_figureRecoloredZCA = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureRecoloredZCA());
+	m_figureFinalZCA = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureFinalZCA());
+
+	m_figureWhitenedPCA = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureWhitenedPCA());
+	m_figureEqualizedPCA = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureEqualizedPCA());
+	m_figureSpecifiedPCA = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureSpecifiedPCA());
+	m_figureRecoloredPCA = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureRecoloredPCA());
+	m_figureFinalPCA = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureFinalPCA());
+
+	m_figureColoringOnlyRecoloredZCA = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureColoringOnlyRecoloredZCA());
+	m_figureColoringOnlyFinalZCA = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureColoringOnlyFinalZCA());
+
+	m_figureColoringOnlyRecoloredPCA = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureColoringOnlyRecoloredPCA());
+	m_figureColoringOnlyFinalPCA = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureColoringOnlyFinalPCA());
+
 	m_figureMeanOnlyFinal = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureMeanOnlyFinal());
 #endif
 
