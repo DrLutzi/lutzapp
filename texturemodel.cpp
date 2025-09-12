@@ -7,7 +7,12 @@ TextureModel::TextureModel(const QImage &image, const QString &name, const QStri
 	m_path(path),
 	m_textureType(textureType),
 	m_enabled(isEnabled)
-{}
+{
+	if(m_name.isEmpty() && !m_path.isEmpty())
+	{
+		m_name = m_path.split("/").last();
+	}
+}
 
 const QImage &TextureModel::image() const
 {

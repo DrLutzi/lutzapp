@@ -132,7 +132,7 @@ void HistogramEqualizer::computeLUTsForChannel(const typename ImageType::ImageSc
 
 	//inverse LUT
 	LUTScalarType& invLUT = m_inverseEqualizationLUTs[channel];
-	for (int i = 1; i < lutSize-1; ++i)
+	for (int i = 0; i < lutSize; ++i)
 	{
 		ValueType target = static_cast<ValueType>(i) / (lutSize - 1);
 

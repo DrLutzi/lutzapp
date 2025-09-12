@@ -332,6 +332,22 @@ void MainWindow::on_actionOuvrir_un_dossier_triggered()
 
 void MainWindow::on_actionSave_all_visible_triggered()
 {
-
+	//Save all visible textures
+	QString folder = QFileDialog::getExistingDirectory(this, "Folder for saving visible textures", "");
+	if(folder.isEmpty())
+	{
+		return;
+	}
+	QBoxLayout *layout = qobject_cast<QBoxLayout*>(ui->scrollAreaContents->layout());
+	for(int i = 0; i < layout->count(); i++)
+	{
+		TextureWidget *textureWidget = qobject_cast<TextureWidget*>(layout->itemAt(i)->widget());
+		if(textureWidget && textureWidget->textureModel().isEnabled() && textureWidget->textureModel().textureType() == TextureModel::Image)
+		{
+			QString filename = folder + "/" + textureWidget->textureModel().name() + ".png";
+			textureWidget->textureModel().image().save(filename);
+		}
+	}
+	updateStatus("All visible textures saved.");
 }
 
