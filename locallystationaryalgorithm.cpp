@@ -53,7 +53,10 @@ void LocallyStationaryAlgorithm::computeCovariances()
 	m_firstOrderTransferSynthesis.computeHistogramSpecificationsPCAandZCA();
 	emit progress(90);
 
-	m_testHistogramRespecification = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.testHistogramRespecification());
+	m_testReoffsetting = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.testReoffsetting());
+
+	m_testSpecification = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.testSpecificationZCA());
+	m_testSpecificationPCA = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.testSpecificationPCA());
 
 #ifdef TEXSYN_DEBUG_FOTS_MAKE_FIGURE
 	m_figureCentered = ImageConversions::convertToQImage(m_firstOrderTransferSynthesis.figureCentered());
@@ -114,6 +117,11 @@ const QImage &LocallyStationaryAlgorithm::whitenedExemplar() const
 	return m_whitenedExemplar;
 }
 
+const QImage &LocallyStationaryAlgorithm::testReoffsetting() const
+{
+	return m_testReoffsetting;
+}
+
 const QImage &LocallyStationaryAlgorithm::testColoring() const
 {
 	return m_testColoring;
@@ -122,11 +130,6 @@ const QImage &LocallyStationaryAlgorithm::testColoring() const
 const QImage &LocallyStationaryAlgorithm::testColoringPCA() const
 {
 	return m_testColoringPCA;
-}
-
-const QImage &LocallyStationaryAlgorithm::testHistogramRespecification() const
-{
-	return m_testHistogramRespecification;
 }
 
 void LocallyStationaryAlgorithm::computeCommon()

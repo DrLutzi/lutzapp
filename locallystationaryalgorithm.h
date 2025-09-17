@@ -21,9 +21,11 @@ public:
 	const QImage &variancesTexture() const;
 	const QImage &covariancesTexture() const;
 	const QImage &whitenedExemplar() const;
+	const QImage &testReoffsetting() const;
 	const QImage &testColoring() const;
 	const QImage &testColoringPCA() const;
-	const QImage &testHistogramRespecification() const;
+	const QImage &testSpecification() const { return m_testSpecification; }
+	const QImage &testSpecificationPCA() const { return m_testSpecificationPCA; }
 
 	const TexSyn::FirstOrderTransferSynthesis &firstOrderTransferSynthesis() const
 	{
@@ -71,14 +73,18 @@ private:
 
 	TexSyn::FirstOrderTransferSynthesis m_firstOrderTransferSynthesis;
 
+	//Yes this would have been easier in a list but I didn't think I would need that many tbh
 	//Outputs
 	QImage m_meansTexture;
 	QImage m_variancesTexture;
 	QImage m_covariancesTexture;
 	QImage m_whitenedExemplar;
+
+	QImage m_testReoffsetting;
 	QImage m_testColoring;
 	QImage m_testColoringPCA;
-	QImage m_testHistogramRespecification;
+	QImage m_testSpecification;
+	QImage m_testSpecificationPCA;
 
 #ifdef TEXSYN_DEBUG_FOTS_MAKE_FIGURE
 	QImage m_figureCentered;
