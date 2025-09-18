@@ -20,6 +20,7 @@ MainWindow::MainWindow(QWidget *parent)
 	ui->scrollAreaContents->setLayout(new QBoxLayout(QBoxLayout::TopToBottom, ui->scrollAreaContents));
 	//add vertical spacer to the layout
 	ui->scrollAreaContents->layout()->addItem(new QSpacerItem(20, 40, QSizePolicy::Minimum, QSizePolicy::Expanding));
+	connect(&m_locallyStationaryAlgorithmWatcher, &QFutureWatcher<void>::finished, this, &MainWindow::watcherLocallyStationaryAlgorithm);
 }
 
 MainWindow::~MainWindow()
@@ -215,8 +216,6 @@ void MainWindow::watcherLocallyStationaryAlgorithm()
 
 void MainWindow::on_actionSynth_se_localement_stationnaire_triggered()
 {
-	connect(&m_locallyStationaryAlgorithmWatcher, &QFutureWatcher<void>::finished, this, &MainWindow::watcherLocallyStationaryAlgorithm);
-
 	this->setEnabled(false);
 	QImage exemplar, idMap;
 	bool imageFound = false, idMapFound = false;
