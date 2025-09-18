@@ -1,7 +1,7 @@
 #include "first_order_transfer_synthesis.h"
 
 #ifdef TEXSYN_DEBUG_FOTS_MAKE_FIGURE
-#define TEXSYN_DEBUG_FOTS_MAKE_FIGURE_SEED 8
+#define TEXSYN_DEBUG_FOTS_MAKE_FIGURE_SEED 2
 #endif
 
 namespace TexSyn

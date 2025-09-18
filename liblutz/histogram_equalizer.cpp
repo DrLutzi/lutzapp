@@ -157,6 +157,31 @@ void HistogramEqualizer::computeLUTsForChannel(const typename ImageType::ImageSc
 			invLUT[i] = x0;
 		}
 	}
+	invLUT[0] = 0.3*invLUT[0] + 0.7*invLUT[1]; //Reduce the strength of extreme values by an arbitrary amount to avoid acne
+	invLUT[lutSize - 1] = 0.3*invLUT[lutSize - 1] + 0.7*invLUT[lutSize - 2];
+
+	// invLUT[0] = invLUT[1]; //Cut values altogether
+	// invLUT[lutSize - 1] = invLUT[lutSize - 2];
+
+	//Cut values depending on how many are above or bellow a threshold (here, we remove the 0.5% lowest and highest)
+	// int lowerCut = 0;
+	// while (lowerCut < lutSize - 1 && eqLUT[lowerCut] < 0.005)
+	// {
+	// 	++lowerCut;
+	// }
+	// int upperCut = lutSize - 1;
+	// while (upperCut > 0 && eqLUT[upperCut] > 0.995)
+	// {
+	// 	--upperCut;
+	// }
+	// for (int i = 0; i < lowerCut; ++i)
+	// {
+	// 	invLUT[i] = invLUT[lowerCut];
+	// }
+	// for (int i = upperCut + 1; i < lutSize; ++i)
+	// {
+	// 	invLUT[i] = invLUT[upperCut];
+	// }
 }
 
 }
