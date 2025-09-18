@@ -44,6 +44,7 @@ public:
 
 	ValueType pixel(int x, int y, int d) const;
 	VectorType pixel(int x, int y) const;
+	VectorType pixel(IndexType index) const;
 	const ValueType &pixelRef(int x, int y, int d) const;
 	ValueType &pixelRef(int x, int y, int d);
 
@@ -248,6 +249,12 @@ typename ImageVector<T>::VectorType ImageVector<T>::pixel(int x, int y) const
 		v[d]=pixel(x, y, d);
 	}
 	return v;
+}
+
+template<typename T>
+typename ImageVector<T>::VectorType ImageVector<T>::pixel(IndexType index) const
+{
+	return pixel(index[0], index[1]);
 }
 
 template<typename T>

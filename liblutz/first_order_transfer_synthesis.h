@@ -51,7 +51,7 @@ public:
 	{
 	public:
 		uint64_t seedOffset = 0;
-		bool clampLocalValues = true;
+		bool clampLocalValues = false;
 	};
 
 	FirstOrderTransferSynthesis();
@@ -92,9 +92,11 @@ public:
 	const ImageType &localVariances() const;
 	const ImageType &localCovariances() const;
 	const ImageType &whitenedExemplar() const;
+	const ImageType &testReoffsetting() const;
 	const ImageType &testRecoloringZCA() const;
 	const ImageType &testRecoloringPCA() const;
-	const ImageType &testHistogramRespecification() const;
+	const ImageType &testSpecificationZCA() const;
+	const ImageType &testSpecificationPCA() const;
 
 	const FirstOrderStats &foregroundStats() const
 	{
@@ -250,8 +252,12 @@ private:
 	ImageType m_zcaWhitenedExemplar;					///<texture storing the whitened exemplar
 	ImageType m_pcaWhitenedExemplar;					///<texture storing the whitened exemplar
 
-	ImageType m_testRecoloringZCA;						///<texture to test that coloring the whitened exemplar is the exemplar
-	ImageType m_testRecoloringPCA;						///<texture to test that coloring the whitened exemplar is the exemplar
+	ImageType m_testReoffsetting;				///Tests the mean exchange
+	ImageType m_testRecoloringZCA;				///Tests the ZCA recoloring
+	ImageType m_testRecoloringPCA;				///Tests the PCA recoloring
+
+	ImageType m_testSpecificationZCA;			///Tests the respecification through ZCA
+	ImageType m_testSpecificationPCA;			///Tests the respecification through PCA
 
 #ifdef TEXSYN_DEBUG_FOTS_MAKE_FIGURE
 	ImageType m_figureCentered;						///<texture for the illustrative figure : all regions centered

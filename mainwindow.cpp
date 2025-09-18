@@ -161,8 +161,14 @@ void MainWindow::watcherLocallyStationaryAlgorithm()
 	TextureWidget *testColoringPCAWidget = new TextureWidget(m_locallyStationaryAlgorithm->testColoringPCA(), "Coloring PCA test", "", TextureModel::Image, true, ui->scrollAreaContents);
 	textureWidgetList.append(testColoringPCAWidget);
 
-	TextureWidget *testRespecificationWidget = new TextureWidget(m_locallyStationaryAlgorithm->testHistogramRespecification(), "Respecification test", "", TextureModel::Image, true, ui->scrollAreaContents);
-	textureWidgetList.append(testRespecificationWidget);
+	TextureWidget *testReoffsettingWidget = new TextureWidget(m_locallyStationaryAlgorithm->testReoffsetting(), "Reoffsetting test", "", TextureModel::Image, true, ui->scrollAreaContents);
+	textureWidgetList.append(testReoffsettingWidget);
+
+	TextureWidget *testSpecificationWidget = new TextureWidget(m_locallyStationaryAlgorithm->testSpecification(), "Histogram respecification ZCA test", "", TextureModel::Image, true, ui->scrollAreaContents);
+	textureWidgetList.append(testSpecificationWidget);
+
+	TextureWidget *testSpecificationPCAWidget = new TextureWidget(m_locallyStationaryAlgorithm->testSpecificationPCA(), "Histogram respecification PCA test", "", TextureModel::Image, true, ui->scrollAreaContents);
+	textureWidgetList.append(testSpecificationPCAWidget);
 
 #ifdef TEXSYN_DEBUG_FOTS_MAKE_FIGURE
 	TextureWidget *figureCenteredWidget = new TextureWidget(m_locallyStationaryAlgorithm->figureCentered(), "Figure centered", "", TextureModel::Image, true, ui->scrollAreaContents);
