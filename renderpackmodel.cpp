@@ -1,5 +1,7 @@
 #include "renderpackmodel.h"
 
+#define RENDERPACKMODEL_INSERT_GLOBAL_STATS
+
 RenderPackModel::RenderPackModel(const TexSyn::FirstOrderTransferSynthesis &fots) :
 	m_name(),
 	m_path(),
@@ -8,10 +10,33 @@ RenderPackModel::RenderPackModel(const TexSyn::FirstOrderTransferSynthesis &fots
 	m_contributionMipmap()
 {
 	m_exemplar = ImageConversions::convertToQImage(fots.exemplar());
+#ifdef RENDERPACKMODEL_INSERT_GLOBAL_STATS
+	std::vector<TexSyn::FirstOrderTransferSynthesis::FirstOrderStats> localStats = fots.localStats();
+	localStats.push_back(fots.foregroundStats());
+	makeLUT(localStats);
+	//get fg LUTS
+	TexSyn::HistogramEqualizer::LUTType zcaFgLut = fots.zcaForwardFgLUT();
+	TexSyn::HistogramEqualizer::LUTType zcaInvFgLut = fots.zcaInverseFgLUT();
+	//Make the histogram respecification LUTs
+	TexSyn::FirstOrderTransferSynthesis::HistogramRespecificationLUTType zcaForwardLUTs = fots.zcaForwardHistogramEqualizerLUTs();
+	TexSyn::FirstOrderTransferSynthesis::HistogramRespecificationLUTType zcaInverseLUTs = fots.zcaInverseHistogramEqualizerLUTs();
+	zcaForwardLUTs.push_back(zcaFgLut);
+	zcaInverseLUTs.push_back(zcaInvFgLut);
+	TexSyn::FirstOrderTransferSynthesis::HistogramRespecificationLUTType pcaForwardLUTs = fots.pcaForwardHistogramEqualizerLUTs();
+	TexSyn::FirstOrderTransferSynthesis::HistogramRespecificationLUTType pcaInverseLUTs = fots.pcaInverseHistogramEqualizerLUTs();
+	TexSyn::HistogramEqualizer::LUTType pcaFgLut = fots.pcaForwardFgLUT();
+	TexSyn::HistogramEqualizer::LUTType pcaInvFgLut = fots.pcaInverseFgLUT();
+	pcaForwardLUTs.push_back(pcaFgLut);
+	pcaInverseLUTs.push_back(pcaInvFgLut);
+	makeHistogramRespecificationLUTs(zcaForwardLUTs, zcaInverseLUTs);
+	makeHistogramRespecificationLUTs(pcaForwardLUTs, pcaInverseLUTs, true);
+#else
 	makeLUT(fots.localStats());
-	makeContributionMipmap(fots.foregroundRegionMap());
-	makeHistogramRespecificationLUTs(fots.zcaForwardHistogramEqualizerLUTs(), fots.zcaInverseHistogramEqualizerLUTs());
+	makeHistogramRespecificationLUTs(fots.zcaForwardHistogramEqualizerLUTs(), fots.zcaInverseHistogramEqualizerLUTs(), false);
 	makeHistogramRespecificationLUTs(fots.pcaForwardHistogramEqualizerLUTs(), fots.pcaInverseHistogramEqualizerLUTs(), true);
+#endif
+	makeContributionMipmap(fots.foregroundRegionMap());
+
 	m_minWhitenedValues = fots.minWhitenedValues();
 	m_maxWhitenedValues = fots.maxWhitenedValues();
 }
@@ -48,13 +73,11 @@ void RenderPackModel::makeLUT(const std::vector<TexSyn::FirstOrderTransferSynthe
 	{
 		m_statsLUTIV.setPixel(i, meansIndex, localStats[i].mean);
 
-		//Coefficients are generally between -100 and 100 (for PCA)
 		m_statsLUTIV.setPixel(i, whiteningVarianceIndex, localStats[i].zcaWhiteningMatrix.diagonal()/200.0 + 0.5*Eigen::Vector3d::Ones());
 		Eigen::Vector3d whiteningTriangle;
 		whiteningTriangle << localStats[i].zcaWhiteningMatrix(0, 1), localStats[i].zcaWhiteningMatrix(0, 2), localStats[i].zcaWhiteningMatrix(1, 2);
 		m_statsLUTIV.setPixel(i, whiteningCovarianceIndex, (whiteningTriangle/200.0 + 0.5*Eigen::Vector3d::Ones()));
 
-		//Coefficients are generally between -1/10 and 1/10 (for PCA)
 		m_statsLUTIV.setPixel(i, coloringVarianceIndex, localStats[i].zcaColoringMatrix.diagonal()*5.0 + 0.5*Eigen::Vector3d::Ones());
 		Eigen::Vector3d coloringTriangle;
 		whiteningTriangle << localStats[i].zcaColoringMatrix(0, 1), localStats[i].zcaColoringMatrix(0, 2), localStats[i].zcaColoringMatrix(1, 2);

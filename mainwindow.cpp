@@ -115,6 +115,43 @@ void MainWindow::removeTextureWidget(TextureWidget *textureWidget)
 	}
 }
 
+void MainWindow::saveAllVisibleTextures(const QString &folder)
+{
+	if(folder.isEmpty())
+	{
+		return;
+	}
+	QBoxLayout *layout = qobject_cast<QBoxLayout*>(ui->scrollAreaContents->layout());
+	for(int i = 0; i < layout->count(); i++)
+	{
+		TextureWidget *textureWidget = qobject_cast<TextureWidget*>(layout->itemAt(i)->widget());
+		if(textureWidget && textureWidget->textureModel().isEnabled() && textureWidget->textureModel().textureType() == TextureModel::Image)
+		{
+			QString filename = folder + "/" + textureWidget->textureModel().name() + ".png";
+			textureWidget->textureModel().image().save(filename);
+		}
+	}
+	updateStatus("All visible textures saved.");
+}
+
+void MainWindow::reset()
+{
+	if(m_locallyStationaryAlgorithm != nullptr)
+	{
+		delete m_locallyStationaryAlgorithm;
+		m_locallyStationaryAlgorithm = nullptr;
+	}
+	QBoxLayout *layout = qobject_cast<QBoxLayout*>(ui->scrollAreaContents->layout());
+	QLayoutItem *child;
+	while ((child = layout->takeAt(0)) != nullptr)
+	{
+		delete child->widget();
+		delete child;
+	}
+	//add vertical spacer to the layout
+	updateStatus("Reset done.");
+}
+
 void MainWindow::on_actionOuvrir_triggered()
 {
 	QStringList filenames = QFileDialog::getOpenFileNames(this, "Open Image", "", "Image Files (*.png *.jpg *.bmp)");
@@ -339,20 +376,106 @@ void MainWindow::on_actionSave_all_visible_triggered()
 {
 	//Save all visible textures
 	QString folder = QFileDialog::getExistingDirectory(this, "Folder for saving visible textures", "");
-	if(folder.isEmpty())
+	saveAllVisibleTextures(folder);
+}
+
+
+void MainWindow::on_actionArbitrary_script_triggered()
+{
+	std::vector<std::pair<QString, QString>> imagePairs;
+
+	auto pair = std::make_pair(QString("/home/nlutz/i/antiqueterracotta/albedo_clear.png"), QString("/home/nlutz/i/antiqueterracotta/id.png"));
+	imagePairs.push_back(pair);
+
+	pair = std::make_pair(QString("/home/nlutz/i/antiqueterracotta/albedo.png"), QString("/home/nlutz/i/antiqueterracotta/id.png"));
+	imagePairs.push_back(pair);
+
+	pair = std::make_pair(QString("/home/nlutz/i/brickcladding/albedo_clear.png"), QString("/home/nlutz/i/brickcladding/id.png"));
+	imagePairs.push_back(pair);
+
+	pair = std::make_pair(QString("/home/nlutz/i/brickcladding/albedo.png"), QString("/home/nlutz/i/brickcladding/id.png"));
+	imagePairs.push_back(pair);
+
+	pair = std::make_pair(QString("/home/nlutz/i/bricks030/albedo_clear.png"), QString("/home/nlutz/i/bricks030/id.png"));
+	imagePairs.push_back(pair);
+
+	pair = std::make_pair(QString("/home/nlutz/i/bricks030/albedo.png"), QString("/home/nlutz/i/bricks030/id.png"));
+	imagePairs.push_back(pair);
+
+	pair = std::make_pair(QString("/home/nlutz/i/coloredplanks/albedo.png"), QString("/home/nlutz/i/coloredplanks/idMap.png"));
+	imagePairs.push_back(pair);
+
+	pair = std::make_pair(QString("/home/nlutz/i/coloredroundtiles/albedo.png"), QString("/home/nlutz/i/coloredroundtiles/id.png"));
+	imagePairs.push_back(pair);
+
+	pair = std::make_pair(QString("/home/nlutz/i/marbletile/albedo.png"), QString("/home/nlutz/i/marbletile/id.png"));
+	imagePairs.push_back(pair);
+
+	pair = std::make_pair(QString("/home/nlutz/i/parquet/albedo_clear.png"), QString("/home/nlutz/i/parquet/id.png"));
+	imagePairs.push_back(pair);
+
+	pair = std::make_pair(QString("/home/nlutz/i/parquet/albedo.png"), QString("/home/nlutz/i/parquet/id.png"));
+	imagePairs.push_back(pair);
+
+	pair = std::make_pair(QString("/home/nlutz/i/pavementlarge/albedo.png"), QString("/home/nlutz/i/pavementlarge/regions.png"));
+	imagePairs.push_back(pair);
+
+	pair = std::make_pair(QString("/home/nlutz/i/stonecladding/albedo_clear.png"), QString("/home/nlutz/i/stonecladding/id.png"));
+	imagePairs.push_back(pair);
+
+	pair = std::make_pair(QString("/home/nlutz/i/stonecladding/albedo.png"), QString("/home/nlutz/i/stonecladding/id.png"));
+	imagePairs.push_back(pair);
+
+	pair = std::make_pair(QString("/home/nlutz/i/tiles086/albedo_clear.png"), QString("/home/nlutz/i/tiles086/id.png"));
+	imagePairs.push_back(pair);
+
+	pair = std::make_pair(QString("/home/nlutz/i/tiles086/albedo.png"), QString("/home/nlutz/i/tiles086/id.png"));
+	imagePairs.push_back(pair);
+
+	pair = std::make_pair(QString("/home/nlutz/i/toytexture1/toyTexture1.png"), QString("/home/nlutz/i/toytexture1/toyTexture1IDMap.png"));
+	imagePairs.push_back(pair);
+
+	pair = std::make_pair(QString("/home/nlutz/i/toytexture2/toyTexture2.png"), QString("/home/nlutz/i/toytexture2/toyTexture2IDMap.png"));
+	imagePairs.push_back(pair);
+
+	for(const std::pair<QString, QString> &pairRef : imagePairs)
 	{
-		return;
-	}
-	QBoxLayout *layout = qobject_cast<QBoxLayout*>(ui->scrollAreaContents->layout());
-	for(int i = 0; i < layout->count(); i++)
-	{
-		TextureWidget *textureWidget = qobject_cast<TextureWidget*>(layout->itemAt(i)->widget());
-		if(textureWidget && textureWidget->textureModel().isEnabled() && textureWidget->textureModel().textureType() == TextureModel::Image)
+		std::cout << "Synthesis of " << pairRef.first.toStdString() << " with ID map " << pairRef.second.toStdString() << std::endl;
+		QImage exemplar, idMap;
+		if(!exemplar.load(pairRef.first))
 		{
-			QString filename = folder + "/" + textureWidget->textureModel().name() + ".png";
-			textureWidget->textureModel().image().save(filename);
+			QMessageBox::information(this, "Error", "Error loading image: " + pairRef.first);
 		}
+		if(!idMap.load(pairRef.second))
+		{
+			QMessageBox::information(this, "Error", "Error loading ID map: " + pairRef.second);
+		}
+		m_locallyStationaryAlgorithm = new LocallyStationaryAlgorithm (idMap, exemplar);
+		m_locallyStationaryAlgorithm->computeCovariances();
+		watcherLocallyStationaryAlgorithm();
+		//Path of first without the file
+		QFileInfo fileInfo(pairRef.first);
+		QString resultsFolder = fileInfo.absolutePath() + "/results_" + fileInfo.baseName();
+		QDir().mkpath(resultsFolder);
+		saveAllVisibleTextures(resultsFolder);
+
+		//Find that render pack
+		RenderPackWidget *renderPackWidget = nullptr;
+		QBoxLayout *layout = qobject_cast<QBoxLayout*>(ui->scrollAreaContents->layout());
+		for(int i = 0; i < layout->count(); i++)
+		{
+			renderPackWidget = qobject_cast<RenderPackWidget*>(layout->itemAt(i)->widget());
+			if(renderPackWidget)
+			{
+				break;
+			}
+		}
+		if(renderPackWidget)
+		{
+			renderPackWidget->save(resultsFolder);
+		}
+
+		reset();
 	}
-	updateStatus("All visible textures saved.");
 }
 

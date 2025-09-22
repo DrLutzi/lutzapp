@@ -17,6 +17,8 @@ public:
 	explicit RenderPackWidget(const TexSyn::FirstOrderTransferSynthesis &fots, QWidget *parent = nullptr);
 	~RenderPackWidget();
 
+	void save(const QString &directory);
+
 private slots:
 	void on_pushButton_save_released();
 

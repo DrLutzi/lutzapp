@@ -10,7 +10,7 @@ RenderPackWidget::RenderPackWidget(const TexSyn::FirstOrderTransferSynthesis &fo
 	m_renderPackModel(fots)
 {
 	ui->setupUi(this);
-	ui->label_name->setText("default");
+	ui->label_name->setText("renderpack");
 	ui->label_path->setText("");
 	ui->label_texture->setPixmap(QPixmap::fromImage(m_renderPackModel.exemplar()));
 }
@@ -20,10 +20,8 @@ RenderPackWidget::~RenderPackWidget()
 	delete ui;
 }
 
-void RenderPackWidget::on_pushButton_save_released()
+void RenderPackWidget::save(const QString &directory)
 {
-	//Ask for a directory
-	QString directory = QFileDialog::getExistingDirectory(this, "Save Render Pack", "", QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
 	if (directory.isEmpty())
 	{
 		return;
@@ -94,5 +92,12 @@ void RenderPackWidget::on_pushButton_save_released()
 		out << m_renderPackModel.maxWhitenedValues()(i) << " ";
 	}
 	out << "\n";
+}
+
+void RenderPackWidget::on_pushButton_save_released()
+{
+	//Ask for a directory
+	QString directory = QFileDialog::getExistingDirectory(this, "Save Render Pack", "", QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+	save(directory);
 }
 

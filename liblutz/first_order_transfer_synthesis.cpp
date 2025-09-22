@@ -1,7 +1,7 @@
 #include "first_order_transfer_synthesis.h"
 
 #ifdef TEXSYN_DEBUG_FOTS_MAKE_FIGURE
-#define TEXSYN_DEBUG_FOTS_MAKE_FIGURE_SEED 2
+#define TEXSYN_DEBUG_FOTS_MAKE_FIGURE_SEED 8
 #endif
 
 namespace TexSyn
@@ -181,7 +181,6 @@ void FirstOrderTransferSynthesis::computeMeans()
 	});
 
 	m_figureMeanOnlyFinal = m_figureCentered;
-	bool stopDebugSearch = false;
 	int maxRegion = 0;
 	m_figureMeanOnlyFinal.forAllPixels([&] (ImageType::VectorType &pix, int x, int y)
 	{
@@ -189,11 +188,6 @@ void FirstOrderTransferSynthesis::computeMeans()
 
 		if(region != BackgroundRegionID)
 		{
-			if(maxRegion<region)
-			{
-				std::cout << "Region " << region << " spotted at " << x << "," << y << std::endl;
-				maxRegion = region;
-			}
 			uint64_t seed = region + TEXSYN_DEBUG_FOTS_MAKE_FIGURE_SEED;
 
 			//Alternative random region using this region as seed
@@ -201,10 +195,11 @@ void FirstOrderTransferSynthesis::computeMeans()
 			std::uniform_int_distribution<int> distribution(1, m_localStats.size()-1);
 			int randomRegion = distribution(m_randomEngine);
 
-			if(region == 69 && !stopDebugSearch)
+			if(maxRegion<region)
 			{
-				stopDebugSearch = true;
-				std::cout << "Region " << region << " replaced by region " << randomRegion << std::endl; //Just for the figure.
+				std::cout << "Region " << region << " spotted at " << x << "," << y << std::endl;
+				std::cout << "Region " << region << " replaced by region " << randomRegion << std::endl;
+				maxRegion = region;
 			}
 			pix += m_localStats[randomRegion].mean - half;
 		}
@@ -1003,12 +998,16 @@ void FirstOrderTransferSynthesis::whitenImageLocally(ImageType &image, bool useP
 				pix = m_localStats[region].pcaWhiteningMatrix * (pix - m_localStats[region].mean);
 				m_localStats[region].pcaMinWhitened = m_localStats[region].pcaMinWhitened.cwiseMin(pix);
 				m_localStats[region].pcaMaxWhitened = m_localStats[region].pcaMaxWhitened.cwiseMax(pix);
+				m_foregroundStats.pcaMinWhitened = m_foregroundStats.pcaMinWhitened.cwiseMin(pix);
+				m_foregroundStats.pcaMaxWhitened = m_foregroundStats.pcaMaxWhitened.cwiseMax(pix);
 			}
 			else
 			{
 				pix = m_localStats[region].zcaWhiteningMatrix * (pix - m_localStats[region].mean);
 				m_localStats[region].zcaMinWhitened = m_localStats[region].zcaMinWhitened.cwiseMin(pix);
 				m_localStats[region].zcaMaxWhitened = m_localStats[region].zcaMaxWhitened.cwiseMax(pix);
+				m_foregroundStats.zcaMinWhitened = m_foregroundStats.zcaMinWhitened.cwiseMin(pix);
+				m_foregroundStats.zcaMaxWhitened = m_foregroundStats.zcaMaxWhitened.cwiseMax(pix);
 			}
 		}
 	});

@@ -28,12 +28,14 @@ public:
 	void updateStatus(const QString &status);
 	void insertTextureWidget(TextureWidget *textureWidget);
 	void removeTextureWidget(TextureWidget *textureWidget);
+	void saveAllVisibleTextures(const QString &folder);
 
 public slots:
 
 	void insertTextureWidgetList(const QList<TextureWidget *> &textureWidgetList);
 
 private slots:
+	void reset();
 	void on_actionOuvrir_triggered();
 	void on_actionSynth_se_localement_stationnaire_triggered();
 
@@ -46,6 +48,8 @@ private slots:
 	void on_actionOuvrir_un_dossier_triggered();
 
 	void on_actionSave_all_visible_triggered();
+
+	void on_actionArbitrary_script_triggered();
 
 private:
 	void watcherLocallyStationaryAlgorithm();
