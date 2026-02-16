@@ -39,13 +39,13 @@ QImage ImageConversions::convertToQImage(const TexSyn::ImageVector<T>& imageVect
 				// Grayscale image
 				if constexpr (std::is_floating_point<T>::value)
 				{
-					int gray = static_cast<int>(imageVector.pixel(x, y, 0));
-					color.setRgb(gray, gray, gray);
+					float gray = static_cast<float>(imageVector.pixel(x, y, 0));
+					color.setRgbF(gray, gray, gray);
 				}
 				else
 				{
-					float gray = static_cast<float>(imageVector.pixel(x, y, 0));
-					color.setRgbF(gray, gray, gray);
+					int gray = static_cast<int>(imageVector.pixel(x, y, 0));
+					color.setRgb(gray, gray, gray);
 				}
 			}
 			else if (nbDimensions >= 3)

@@ -67,70 +67,94 @@ void RenderPackModel::makeLUT(const std::vector<TexSyn::FirstOrderTransferSynthe
 
 	unsigned int nbIndexes = 18;
 
-	//Only works for albedo and other RGB textures right now.
-	m_statsLUTIV.init(localStats.size(), nbIndexes, localStats[0].mean.size(), true);
-	for(size_t i=0; i<localStats.size(); ++i)
+	m_statsLUTIV.init(localStats.size(), nbIndexes, 3, true);
+	//RGB
+	if(localStats[0].mean.size() == 3)
 	{
-		m_statsLUTIV.setPixel(i, meansIndex, localStats[i].mean);
+		for(size_t i=0; i<localStats.size(); ++i)
+		{
+			m_statsLUTIV.setPixel(i, meansIndex, localStats[i].mean);
 
-		m_statsLUTIV.setPixel(i, whiteningVarianceIndex, localStats[i].zcaWhiteningMatrix.diagonal()/200.0 + 0.5*Eigen::Vector3d::Ones());
-		Eigen::Vector3d whiteningTriangle;
-		whiteningTriangle << localStats[i].zcaWhiteningMatrix(0, 1), localStats[i].zcaWhiteningMatrix(0, 2), localStats[i].zcaWhiteningMatrix(1, 2);
-		m_statsLUTIV.setPixel(i, whiteningCovarianceIndex, (whiteningTriangle/200.0 + 0.5*Eigen::Vector3d::Ones()));
+			m_statsLUTIV.setPixel(i, whiteningVarianceIndex, localStats[i].zcaWhiteningMatrix.diagonal()/200.0 + 0.5*Eigen::Vector3d::Ones());
+			Eigen::Vector3d whiteningTriangle;
+			whiteningTriangle << localStats[i].zcaWhiteningMatrix(0, 1), localStats[i].zcaWhiteningMatrix(0, 2), localStats[i].zcaWhiteningMatrix(1, 2);
+			m_statsLUTIV.setPixel(i, whiteningCovarianceIndex, (whiteningTriangle/200.0 + 0.5*Eigen::Vector3d::Ones()));
 
-		m_statsLUTIV.setPixel(i, coloringVarianceIndex, localStats[i].zcaColoringMatrix.diagonal()*5.0 + 0.5*Eigen::Vector3d::Ones());
-		Eigen::Vector3d coloringTriangle;
-		whiteningTriangle << localStats[i].zcaColoringMatrix(0, 1), localStats[i].zcaColoringMatrix(0, 2), localStats[i].zcaColoringMatrix(1, 2);
-		m_statsLUTIV.setPixel(i, coloringCovarianceIndex, (coloringTriangle*5.0 + 0.5*Eigen::Vector3d::Ones()));
+			m_statsLUTIV.setPixel(i, coloringVarianceIndex, localStats[i].zcaColoringMatrix.diagonal()*5.0 + 0.5*Eigen::Vector3d::Ones());
+			Eigen::Vector3d coloringTriangle;
+			whiteningTriangle << localStats[i].zcaColoringMatrix(0, 1), localStats[i].zcaColoringMatrix(0, 2), localStats[i].zcaColoringMatrix(1, 2);
+			m_statsLUTIV.setPixel(i, coloringCovarianceIndex, (coloringTriangle*5.0 + 0.5*Eigen::Vector3d::Ones()));
 
-		m_statsLUTIV.setPixel(i, minIndex, localStats[i].minValue);
-		m_statsLUTIV.setPixel(i, maxIndex, localStats[i].maxValue);
+			m_statsLUTIV.setPixel(i, minIndex, localStats[i].minValue);
+			m_statsLUTIV.setPixel(i, maxIndex, localStats[i].maxValue);
 
-		//A little precomputation trick for the origin.
-		//Fine most of the time and in fact the best for filtering since it works up to the last Mip level - 1 or better,
-		//but when regions take more than half the size it won't work (see coloredplanks for instance).
-		//TODO : fill according to the size of the region.
-		TexSyn::FirstOrderTransferSynthesis::IndexType origin = localStats[i].origin;
-		//m_statsLUTIV.setPixel(i, originIndex, Eigen::Vector2d(origin(0)>m_exemplar.width()/2 ? 0.5 : 0, origin(1)>m_exemplar.height()/2 ? 0.5 : 0));
-		m_statsLUTIV.setPixel(i, originIndex, Eigen::Vector2d(double(origin(0))/m_exemplar.width(), double(origin(1))/m_exemplar.height()));
+			//A little precomputation trick for the origin.
+			//Fine most of the time and in fact the best for filtering since it works up to the last Mip level - 1 or better,
+			//but when regions take more than half the size it won't work (see coloredplanks for instance).
+			//TODO : fill according to the size of the region.
+			TexSyn::FirstOrderTransferSynthesis::IndexType origin = localStats[i].origin;
+			//m_statsLUTIV.setPixel(i, originIndex, Eigen::Vector2d(origin(0)>m_exemplar.width()/2 ? 0.5 : 0, origin(1)>m_exemplar.height()/2 ? 0.5 : 0));
+			m_statsLUTIV.setPixel(i, originIndex, Eigen::Vector2d(double(origin(0))/m_exemplar.width(), double(origin(1))/m_exemplar.height()));
 
-		m_statsLUTIV.setPixel(i, minWhiteningIndex, localStats[i].zcaMinWhitened);
-		m_statsLUTIV.setPixel(i, maxWhiteningIndex, localStats[i].zcaMaxWhitened);
+			m_statsLUTIV.setPixel(i, minWhiteningIndex, localStats[i].zcaMinWhitened);
+			m_statsLUTIV.setPixel(i, maxWhiteningIndex, localStats[i].zcaMaxWhitened);
 
-		//PCA stuff
-		Eigen::Vector3d pcaWhiteningRow1, pcaWhiteningRow2, pcaWhiteningRow3;
-		pcaWhiteningRow1 << localStats[i].pcaWhiteningMatrix(0, 0), localStats[i].pcaWhiteningMatrix(0, 1), localStats[i].pcaWhiteningMatrix(0, 2);
-		pcaWhiteningRow2 << localStats[i].pcaWhiteningMatrix(1, 0), localStats[i].pcaWhiteningMatrix(1, 1), localStats[i].pcaWhiteningMatrix(1, 2);
-		pcaWhiteningRow3 << localStats[i].pcaWhiteningMatrix(2, 0), localStats[i].pcaWhiteningMatrix(2, 1), localStats[i].pcaWhiteningMatrix(2, 2);
-		m_statsLUTIV.setPixel(i, pcaWhiteningRow1Index, pcaWhiteningRow1);
-		m_statsLUTIV.setPixel(i, pcaWhiteningRow2Index, pcaWhiteningRow2);
-		m_statsLUTIV.setPixel(i, pcaWhiteningRow3Index, pcaWhiteningRow3);
+			//PCA stuff
+			Eigen::Vector3d pcaWhiteningRow1, pcaWhiteningRow2, pcaWhiteningRow3;
+			pcaWhiteningRow1 << localStats[i].pcaWhiteningMatrix(0, 0), localStats[i].pcaWhiteningMatrix(0, 1), localStats[i].pcaWhiteningMatrix(0, 2);
+			pcaWhiteningRow2 << localStats[i].pcaWhiteningMatrix(1, 0), localStats[i].pcaWhiteningMatrix(1, 1), localStats[i].pcaWhiteningMatrix(1, 2);
+			pcaWhiteningRow3 << localStats[i].pcaWhiteningMatrix(2, 0), localStats[i].pcaWhiteningMatrix(2, 1), localStats[i].pcaWhiteningMatrix(2, 2);
+			m_statsLUTIV.setPixel(i, pcaWhiteningRow1Index, pcaWhiteningRow1);
+			m_statsLUTIV.setPixel(i, pcaWhiteningRow2Index, pcaWhiteningRow2);
+			m_statsLUTIV.setPixel(i, pcaWhiteningRow3Index, pcaWhiteningRow3);
 
-		Eigen::Vector3d pcaColoringRow1, pcaColoringRow2, pcaColoringRow3;
-		pcaColoringRow1 << localStats[i].pcaColoringMatrix(0, 0), localStats[i].pcaColoringMatrix(0, 1), localStats[i].pcaColoringMatrix(0, 2);
-		pcaColoringRow2 << localStats[i].pcaColoringMatrix(1, 0), localStats[i].pcaColoringMatrix(1, 1), localStats[i].pcaColoringMatrix(1, 2);
-		pcaColoringRow3 << localStats[i].pcaColoringMatrix(2, 0), localStats[i].pcaColoringMatrix(2, 1), localStats[i].pcaColoringMatrix(2, 2);
-		m_statsLUTIV.setPixel(i, pcaColoringRow1Index, pcaColoringRow1);
-		m_statsLUTIV.setPixel(i, pcaColoringRow2Index, pcaColoringRow2);
-		m_statsLUTIV.setPixel(i, pcaColoringRow3Index, pcaColoringRow3);
+			Eigen::Vector3d pcaColoringRow1, pcaColoringRow2, pcaColoringRow3;
+			pcaColoringRow1 << localStats[i].pcaColoringMatrix(0, 0), localStats[i].pcaColoringMatrix(0, 1), localStats[i].pcaColoringMatrix(0, 2);
+			pcaColoringRow2 << localStats[i].pcaColoringMatrix(1, 0), localStats[i].pcaColoringMatrix(1, 1), localStats[i].pcaColoringMatrix(1, 2);
+			pcaColoringRow3 << localStats[i].pcaColoringMatrix(2, 0), localStats[i].pcaColoringMatrix(2, 1), localStats[i].pcaColoringMatrix(2, 2);
+			m_statsLUTIV.setPixel(i, pcaColoringRow1Index, pcaColoringRow1);
+			m_statsLUTIV.setPixel(i, pcaColoringRow2Index, pcaColoringRow2);
+			m_statsLUTIV.setPixel(i, pcaColoringRow3Index, pcaColoringRow3);
 
-		m_statsLUTIV.setPixel(i, pcaMinWhitenedIndex, localStats[i].pcaMinWhitened);
-		m_statsLUTIV.setPixel(i, pcaMaxWhitenedIndex, localStats[i].pcaMaxWhitened);
+			m_statsLUTIV.setPixel(i, pcaMinWhitenedIndex, localStats[i].pcaMinWhitened);
+			m_statsLUTIV.setPixel(i, pcaMaxWhitenedIndex, localStats[i].pcaMaxWhitened);
+		}
+		m_statsLUT = ImageConversions::convertToQImage(m_statsLUTIV);
+
+		//Undo the coefficient normalization for saving a float image
+		for(size_t i=0; i<localStats.size(); ++i)
+		{
+			m_statsLUTIV.setPixel(i, whiteningVarianceIndex, localStats[i].zcaWhiteningMatrix.diagonal());
+			Eigen::Vector3d whiteningTriangle;
+			whiteningTriangle << localStats[i].zcaWhiteningMatrix(0, 1), localStats[i].zcaWhiteningMatrix(0, 2), localStats[i].zcaWhiteningMatrix(1, 2);
+			m_statsLUTIV.setPixel(i, whiteningCovarianceIndex, whiteningTriangle);
+
+			m_statsLUTIV.setPixel(i, coloringVarianceIndex, localStats[i].zcaColoringMatrix.diagonal());
+			Eigen::Vector3d coloringTriangle;
+			coloringTriangle << localStats[i].zcaColoringMatrix(0, 1), localStats[i].zcaColoringMatrix(0, 2), localStats[i].zcaColoringMatrix(1, 2);
+			m_statsLUTIV.setPixel(i, coloringCovarianceIndex, coloringTriangle);
+		}
 	}
-	m_statsLUT = ImageConversions::convertToQImage(m_statsLUTIV);
-
-	//Undo the coefficient normalization for saving a float image
-	for(size_t i=0; i<localStats.size(); ++i)
+	//Grayscale
+	else if(localStats[0].mean.size() == 1)
 	{
-		m_statsLUTIV.setPixel(i, whiteningVarianceIndex, localStats[i].zcaWhiteningMatrix.diagonal());
-		Eigen::Vector3d whiteningTriangle;
-		whiteningTriangle << localStats[i].zcaWhiteningMatrix(0, 1), localStats[i].zcaWhiteningMatrix(0, 2), localStats[i].zcaWhiteningMatrix(1, 2);
-		m_statsLUTIV.setPixel(i, whiteningCovarianceIndex, whiteningTriangle);
+		for(size_t i=0; i<localStats.size(); ++i)
+		{
+			m_statsLUTIV.setPixel(i, meansIndex, localStats[i].mean);
 
-		m_statsLUTIV.setPixel(i, coloringVarianceIndex, localStats[i].zcaColoringMatrix.diagonal());
-		Eigen::Vector3d coloringTriangle;
-		coloringTriangle << localStats[i].zcaColoringMatrix(0, 1), localStats[i].zcaColoringMatrix(0, 2), localStats[i].zcaColoringMatrix(1, 2);
-		m_statsLUTIV.setPixel(i, coloringCovarianceIndex, coloringTriangle);
+			m_statsLUTIV.setPixel(i, whiteningVarianceIndex, Eigen::Vector3d(localStats[i].zcaWhiteningMatrix(0, 0), localStats[i].zcaWhiteningMatrix(0, 0), localStats[i].zcaWhiteningMatrix(0, 0)));
+			m_statsLUTIV.setPixel(i, coloringVarianceIndex, Eigen::Vector3d(localStats[i].zcaColoringMatrix(0, 0), localStats[i].zcaColoringMatrix(0, 0), localStats[i].zcaColoringMatrix(0, 0)));
+
+			m_statsLUTIV.setPixel(i, minIndex, localStats[i].minValue);
+			m_statsLUTIV.setPixel(i, maxIndex, localStats[i].maxValue);
+
+			TexSyn::FirstOrderTransferSynthesis::IndexType origin = localStats[i].origin;
+			m_statsLUTIV.setPixel(i, originIndex, Eigen::Vector2d(double(origin(0))/m_exemplar.width(), double(origin(1))/m_exemplar.height()));
+
+			m_statsLUTIV.setPixel(i, minWhiteningIndex, localStats[i].zcaMinWhitened);
+			m_statsLUTIV.setPixel(i, maxWhiteningIndex, localStats[i].zcaMaxWhitened);
+		}
+		m_statsLUT = ImageConversions::convertToQImage(m_statsLUTIV);
 	}
 }
 

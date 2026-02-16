@@ -1,7 +1,7 @@
 #include "first_order_transfer_synthesis.h"
 
 #ifdef TEXSYN_DEBUG_FOTS_MAKE_FIGURE
-#define TEXSYN_DEBUG_FOTS_MAKE_FIGURE_SEED 8
+#define TEXSYN_DEBUG_FOTS_MAKE_FIGURE_SEED 5
 #endif
 
 namespace TexSyn
@@ -271,12 +271,18 @@ void FirstOrderTransferSynthesis::computeCovariances()
 			m_localVariancesTexture.setPixel(x, y, d, m_localStats[pix].covarianceMatrix(d, d));
 			maxVariance(d) = std::max(maxVariance(d), m_localStats[pix].covarianceMatrix(d, d));
 		}
-		m_localCovariancesTexture.setPixel(x, y, 0, m_localStats[pix].covarianceMatrix(1, 0)
+		if(m_exemplar.nbDimensions() > 1)
+		{
+			m_localCovariancesTexture.setPixel(x, y, 0, m_localStats[pix].covarianceMatrix(1, 0)
 										   / (sqrt(m_localStats[pix].covarianceMatrix(0, 0)) * sqrt(m_localStats[pix].covarianceMatrix(1, 1)))); //R-G
-		m_localCovariancesTexture.setPixel(x, y, 1, m_localStats[pix].covarianceMatrix(2, 0)
-										   / (sqrt(m_localStats[pix].covarianceMatrix(0, 0)) * sqrt(m_localStats[pix].covarianceMatrix(2, 2)))); //R-B
-		m_localCovariancesTexture.setPixel(x, y, 2, m_localStats[pix].covarianceMatrix(2, 1)
-										   / (sqrt(m_localStats[pix].covarianceMatrix(2, 2)) * sqrt(m_localStats[pix].covarianceMatrix(1, 1)))); //G-B
+		}
+		if(m_exemplar.nbDimensions() > 2)
+		{
+			m_localCovariancesTexture.setPixel(x, y, 1, m_localStats[pix].covarianceMatrix(2, 0)
+											   / (sqrt(m_localStats[pix].covarianceMatrix(0, 0)) * sqrt(m_localStats[pix].covarianceMatrix(2, 2)))); //R-B
+			m_localCovariancesTexture.setPixel(x, y, 2, m_localStats[pix].covarianceMatrix(2, 1)
+											   / (sqrt(m_localStats[pix].covarianceMatrix(2, 2)) * sqrt(m_localStats[pix].covarianceMatrix(1, 1)))); //G-B
+		}
 	});
 
 	m_localVariancesTexture.forAllImagesParallel([&] (ImageType::ImageScalarType &image, unsigned int d)
@@ -1037,30 +1043,55 @@ void FirstOrderTransferSynthesis::whiteningAndColorings(const Eigen::MatrixXd &c
 														Eigen::MatrixXd &pcaWhitening, Eigen::MatrixXd &pcaColoring)
 {
 	const double eps = 10e-5;
-	Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> eigenSolver(covariance);
-	Eigen::VectorXd eigenValues = eigenSolver.eigenvalues();
-	for(int i=0; i<eigenValues.size(); ++i)
-	{
-		eigenValues(i) += eps;
-	}
-	Eigen::MatrixXd eigenVectors = eigenSolver.eigenvectors();
-	//Find the closest orthonormal axis to each eigen vector. Rotate the eigen vector if it's going the opposite way compared to the axis.
-	for(int i=0; i<eigenVectors.cols(); ++i)
-	{
-		Eigen::VectorXd pcaAxis = eigenVectors.col(i);
-		int maxIndex;
-		pcaAxis.cwiseAbs().maxCoeff(&maxIndex);
-		if(eigenVectors.col(i)(maxIndex) < 0)
-			eigenVectors.col(i) = -eigenVectors.col(i);
-	}
 
-	Eigen::MatrixXd invSqrtEigenValues = eigenValues.cwiseSqrt().cwiseInverse().asDiagonal();
-	pcaWhitening = invSqrtEigenValues * eigenVectors.transpose();
-	zcaWhitening = eigenVectors * pcaWhitening;
+	//Check if all cells of the covariance matrix are exactly identical
+	double firstValue = covariance(0, 0);
+	bool cellsAreIdentical = true;
+	for(int r=0; r<covariance.rows() && cellsAreIdentical; ++r)
+	{
+		for(int c=0; c<covariance.cols() && cellsAreIdentical; ++c)
+		{
+			if(covariance(r, c) != firstValue)
+			{
+				cellsAreIdentical = false;
+			}
+		}
+	}
+	if(cellsAreIdentical)
+	{
+		pcaWhitening = Eigen::MatrixXd::Identity(covariance.rows(), covariance.cols()) * (1.0 / std::sqrt(covariance(0, 0)));
+		zcaWhitening = pcaWhitening;
 
-	Eigen::MatrixXd sqrtEigenValues = eigenSolver.eigenvalues().cwiseSqrt().asDiagonal();
-	pcaColoring = eigenVectors * sqrtEigenValues;
-	zcaColoring = pcaColoring * eigenVectors.transpose();
+		pcaColoring = Eigen::MatrixXd::Identity(covariance.rows(), covariance.cols()) * std::sqrt(covariance(0, 0));
+		zcaColoring = pcaColoring;
+	}
+	else
+	{
+		Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> eigenSolver(covariance);
+		Eigen::VectorXd eigenValues = eigenSolver.eigenvalues();
+		for(int i=0; i<eigenValues.size(); ++i)
+		{
+			eigenValues(i) += eps;
+		}
+		Eigen::MatrixXd eigenVectors = eigenSolver.eigenvectors();
+		//Find the closest orthonormal axis to each eigen vector. Rotate the eigen vector if it's going the opposite way compared to the axis.
+		for(int i=0; i<eigenVectors.cols(); ++i)
+		{
+			Eigen::VectorXd pcaAxis = eigenVectors.col(i);
+			int maxIndex;
+			pcaAxis.cwiseAbs().maxCoeff(&maxIndex);
+			if(eigenVectors.col(i)(maxIndex) < 0)
+				eigenVectors.col(i) = -eigenVectors.col(i);
+		}
+
+		Eigen::MatrixXd invSqrtEigenValues = eigenValues.cwiseSqrt().cwiseInverse().asDiagonal();
+		pcaWhitening = invSqrtEigenValues * eigenVectors.transpose();
+		zcaWhitening = eigenVectors * pcaWhitening;
+
+		Eigen::MatrixXd sqrtEigenValues = eigenSolver.eigenvalues().cwiseSqrt().asDiagonal();
+		pcaColoring = eigenVectors * sqrtEigenValues;
+		zcaColoring = pcaColoring * eigenVectors.transpose();
+	}
 }
 
 void FirstOrderTransferSynthesis::setParameters(const Parameters &params)
@@ -1101,6 +1132,7 @@ FirstOrderTransferSynthesis::IndexType FirstOrderTransferSynthesis::computeOrigi
 			yMax = std::max(y, yMax);
 		}
 	});
+	int xMinSave = xMin;
 
 	//curate x positions to take periodicity in account
 	if(xMin == 0 && xMax == m_foregroundRegionMap.width()-1)
@@ -1142,7 +1174,7 @@ FirstOrderTransferSynthesis::IndexType FirstOrderTransferSynthesis::computeOrigi
 			b = false;
 			if(yMin>0)
 			{
-				for(int x=xMin; x<=xMax && !b; ++x)
+				for(int x=xMinSave; x<=xMax && !b; ++x)
 				{
 					ImageRegionMapType::ValueType regionPix = m_foregroundRegionMap.pixel(x, yMin);
 					if(region == regionPix)
